@@ -35,6 +35,8 @@ GitHub never reports a pre-release as "latest", so the TV is never offered a box
 5. `tools/release.sh --notes "…"` (add `--publish` only when the user says so).
 
 ## Verified (2026-12-28, Android 6.0 emulator, 1280×720, 1 GB RAM, 96 MB heap, stand-in site)
-Start, home, series page, player with Persian subtitles, mouse click, 22 MB title index, in-app update to a test version.
+Start, home, series page, player with Persian subtitles, mouse click, 22 MB title index (30,000 titles; 85 s in the
+background, 40 MB RAM in use), search "Carrie", category pages (up to 16 s with that index on this very slow emulator), saving
+an episode offline, in-app update to a test version.
 **Not verified:** a real box, the real site, hardware H.264 decoding (the emulator's software decoder crashes on H.264, so
 an MPEG-4 clip was used), Android 7/8/9.
