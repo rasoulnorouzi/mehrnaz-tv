@@ -4,6 +4,8 @@ Living memory for this project. Update it at the end of every session or milesto
 Newest entries go at the top of each section. Dates are absolute (YYYY-MM-DD).
 
 ## ▶ Current status
+- **Box app 1.6.0 (code 1) built 2026-12-28**: a separate app for an old phone-Android box (docs/box.md). User: "don't touch the
+  main Android TV app, it works pretty well"; same repo, own updates, login optional like on the TV.
 - **v1.6.0 released 2026-10-29** (versionCode 7): categories (genre/country/decade/dub/sort) + on-device Home recommendations; v1.5.1 (code 6) fixed choppy playback after standby. 📺 both need the user's confirmation on the TV.
 - **v1.5.0 released 2026-10-25** (versionCode 5): search uses the site's daily `search-data.json` on the TV (new titles found without updates); mirrors learn domain moves.
 - **v1.2.0 released 2026-10-11** (versionCode 3, playback speed; GitHub release; APK `dist/mehrnaz-tv-v1.2.0.apk` sent). Before: v1.1.0 (code 2), v1.0.0.

@@ -48,7 +48,13 @@ internal interface ApkInstaller {
 internal class PackageApkInstaller(context: Context) : ApkInstaller {
     private val context = context.applicationContext
 
-    override fun canInstall(): Boolean = context.packageManager.canRequestPackageInstalls()
+    /** Before Android 8 there is no per-app switch, only the device-wide «unknown sources» one. */
+    @Suppress("DEPRECATION")
+    override fun canInstall(): Boolean = if (Build.VERSION.SDK_INT >= 26) {
+        context.packageManager.canRequestPackageInstalls()
+    } else {
+        Settings.Secure.getInt(context.contentResolver, Settings.Secure.INSTALL_NON_MARKET_APPS, 0) == 1
+    }
 
     override fun install(apk: File) {
         val installer = context.packageManager.packageInstaller
@@ -85,9 +91,15 @@ internal class PackageApkInstaller(context: Context) : ApkInstaller {
 
     override fun openPermissionSettings() {
         val pkg = Uri.parse("package:${context.packageName}")
-        val attempts = listOf(
-            Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, pkg),
-            Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES),
+        val perApp = if (Build.VERSION.SDK_INT >= 26) {
+            listOf(
+                Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, pkg),
+                Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES),
+            )
+        } else {
+            emptyList()
+        }
+        val attempts = perApp + listOf(
             Intent(Settings.ACTION_SECURITY_SETTINGS),
             Intent(Settings.ACTION_SETTINGS),
         )

@@ -93,6 +93,12 @@ Last updated: 2026-10-25 (**v1.5.0 released**: search finds new titles by itself
 
 ## 📋 To do
 
+### Box app: separate app for phone-style Android boxes (🔄 2026-12-28, user request; docs/box.md)
+- [x] 2026-12-28 · Own app `app.mehrnaz.box` from v1.6.0, on its own branch; the TV app and `main` untouched (M)
+- [x] 2026-12-28 · Android 6+ support: crash fixes, screen scaling, mouse clicks, old certificates, own update channel (M)
+- [x] 2026-12-28 · Checked on an Android 6 emulator incl. in-app update; unit tests pass, no `[NewApi]` lint errors (M)
+- [ ] Publish the `box` pre-release (needs the user's go) · [ ] Try it on the real box (U)
+
 ### v1.6: categories + recommendations (✅ released 2026-10-29 as v1.6.0)
 - [x] 2026-10-29 · Data (M): index v2 (genres, countries, date added), combinable filter + 3 sorts, facets, Home rows; tests
 - [x] 2026-10-29 · UI: filter bar + pickers on «فیلم‌ها»/«سریال‌ها» (UI agent), local Home rows (UI agent); wiring (M)

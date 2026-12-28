@@ -2,6 +2,7 @@
 
 package app.bolbol.tv.core.player
 
+import android.app.ActivityManager
 import android.content.Context
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
@@ -67,7 +68,7 @@ class PlayerFactory(
             .build()
 
         return ExoPlayer.Builder(appContext, renderersFactory, mediaSourceFactory)
-            .setLoadControl(createLoadControl())
+            .setLoadControl(createLoadControl(PlayerTuning.targetBufferBytes(memoryClassMb())))
             .setAudioAttributes(audioAttributes, /* handleAudioFocus = */ true)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
@@ -85,6 +86,9 @@ class PlayerFactory(
             }
     }
 
+    private fun memoryClassMb(): Int =
+        (appContext.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).memoryClass
+
     companion object {
         /** Players built here → their media network helpers (weak keys: gone with the player). Main thread. */
         private val networks = WeakHashMap<ExoPlayer, MediaNetwork>()
@@ -98,14 +102,14 @@ class PlayerFactory(
         internal fun networkFor(player: ExoPlayer): MediaNetwork? = synchronized(networks) { networks[player] }
 
         /** Explicit buffer policy; see [PlayerTuning] for why each number is what it is. */
-        fun createLoadControl(): LoadControl = DefaultLoadControl.Builder()
+        fun createLoadControl(targetBufferBytes: Int = PlayerTuning.TARGET_BUFFER_BYTES): LoadControl = DefaultLoadControl.Builder()
             .setBufferDurationsMs(
                 PlayerTuning.MIN_BUFFER_MS,
                 PlayerTuning.MAX_BUFFER_MS,
                 PlayerTuning.BUFFER_FOR_PLAYBACK_MS,
                 PlayerTuning.BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS,
             )
-            .setTargetBufferBytes(PlayerTuning.TARGET_BUFFER_BYTES)
+            .setTargetBufferBytes(targetBufferBytes)
             .setPrioritizeTimeOverSizeThresholds(PlayerTuning.PRIORITIZE_TIME_OVER_SIZE_THRESHOLDS)
             .setBackBuffer(PlayerTuning.BACK_BUFFER_MS, /* retainBackBufferFromKeyframe = */ true)
             .build()

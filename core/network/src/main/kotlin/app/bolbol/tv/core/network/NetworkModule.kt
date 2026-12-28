@@ -40,7 +40,9 @@ class NetworkModule(
     private val imageHostList = MirrorList(imageHosts)
 
     val okHttpClient: OkHttpClient by lazy {
-        createOkHttpClient(File(appContext.cacheDir, "http"), mirrorList, imageHostList, tokenProvider)
+        createOkHttpClient(File(appContext.cacheDir, "http"), mirrorList, imageHostList, tokenProvider) {
+            LegacyTrust.apply(appContext, it)
+        }
     }
 
     val catalog: CatalogRemoteDataSource by lazy {
@@ -105,6 +107,7 @@ internal fun createOkHttpClient(
     mirrors: MirrorList,
     imageHosts: MirrorList,
     tokens: TokenProvider = TokenProvider { null },
+    configure: (OkHttpClient.Builder) -> Unit = {},
 ): OkHttpClient =
     OkHttpClient.Builder()
         .cache(Cache(cacheDir, CACHE_SIZE_BYTES))
@@ -116,6 +119,7 @@ internal fun createOkHttpClient(
         .addInterceptor(ImageCdnInterceptor(imageHosts))
         // Network interceptor: sees the real mirror of every attempt and every redirect hop (see AuthTokenInterceptor).
         .addNetworkInterceptor(AuthTokenInterceptor(mirrors, tokens))
+        .apply(configure)
         .build()
 
 private fun retrofit(client: OkHttpClient, mirrors: MirrorList): Retrofit =

@@ -39,6 +39,13 @@ object PlayerTuning {
     const val TARGET_BUFFER_BYTES = 60 * 1024 * 1024
 
     /**
+     * [TARGET_BUFFER_BYTES], but never more than a third of the app's heap: ExoPlayer buffers on the Java heap,
+     * and old 1 GB boxes give an app only 96-128 MB (the TV keeps the full cap).
+     */
+    fun targetBufferBytes(memoryClassMb: Int): Int =
+        minOf(TARGET_BUFFER_BYTES.toLong(), memoryClassMb * 1024L * 1024L / 3).toInt()
+
+    /**
      * false = the byte cap wins over [MIN_BUFFER_MS]: on a 2 GB TV memory pressure is worse
      * than a rare rebuffer on an extreme-bitrate file.
      */

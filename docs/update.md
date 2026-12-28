@@ -1,5 +1,7 @@
 # In-app update (v1.4)
 
+> **Box branch:** the box app reads `releases/download/box/update.json` instead; see `docs/box.md`.
+
 The app updates itself: no more building, sending and installing from the PC.
 
 ## How it works

@@ -41,7 +41,9 @@ internal class RetrofitAccountRemote(
         val perPage = first.value.perPage
         val total = first.value.totalPages
         val all = LinkedHashMap<Long, RemoteFavorite>()
-        first.value.items.forEach { all.putIfAbsent(it.id, it) }
+        // Not Map.putIfAbsent: API 24+.
+        fun addNew(item: RemoteFavorite): Boolean = (item.id !in all).also { isNew -> if (isNew) all[item.id] = item }
+        first.value.items.forEach { addNew(it) }
         var lastSize = first.value.items.size
         var page = 1
         var complete = true
@@ -59,7 +61,7 @@ internal class RetrofitAccountRemote(
             page++
             val next = favoritesPage(page)
             if (next !is RemoteResult.Ok) return next.passThrough()
-            val added = next.value.items.count { all.putIfAbsent(it.id, it) == null }
+            val added = next.value.items.count { addNew(it) }
             if (added == 0) { // the server ignores `page`, or repeats itself: we cannot prove we saw everything
                 complete = false
                 break

@@ -141,9 +141,13 @@ internal fun parsePostDate(raw: String): Long {
     val sec = m.groupValues[6].toIntOrNull() ?: 0
     if (y.toInt() < 1990) return 0L
     return try {
-        java.time.LocalDateTime.of(y.toInt(), mo.toInt(), d.toInt(), h.toInt(), mi.toInt(), sec)
-            .toEpochSecond(java.time.ZoneOffset.UTC)
-    } catch (e: Exception) {
+        // Not java.time: it only exists from Android 8 (minSdk is 23). Non-lenient = impossible dates are rejected.
+        java.util.GregorianCalendar(java.util.TimeZone.getTimeZone("UTC")).apply {
+            isLenient = false
+            clear()
+            set(y.toInt(), mo.toInt() - 1, d.toInt(), h.toInt(), mi.toInt(), sec)
+        }.timeInMillis / 1000
+    } catch (e: IllegalArgumentException) {
         0L
     }
 }

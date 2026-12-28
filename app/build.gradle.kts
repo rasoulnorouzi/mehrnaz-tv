@@ -14,11 +14,11 @@ android {
     compileSdk = libs.versions.compileSdk.get().toInt()
 
     defaultConfig {
-        applicationId = "app.mehrnaz.tv" // installed package; the code namespace stays app.bolbol.tv
+        applicationId = "app.mehrnaz.box" // the BOX app (docs/box.md); the TV app is app.mehrnaz.tv, on main
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 7
-        versionName = "1.6.0"
+        versionCode = 1
+        versionName = "1.6.0" // = the TV version it is made from
     }
 
     // Permanent release key lives OUTSIDE the repo (~/.bolboltv/keystore.properties, chmod 600).
@@ -100,6 +100,7 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.profileinstaller)
+    testImplementation(libs.junit)
     debugImplementation(libs.compose.ui.tooling)
     baselineProfile(project(":baselineprofile"))
 }

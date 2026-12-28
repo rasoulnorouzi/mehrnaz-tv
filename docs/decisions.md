@@ -150,3 +150,10 @@ knows one genre/country/top-250 filter at a time with per-kind ids; the index ha
 and date added for ~100 % of titles, so every combination works offline-fast and stays current by itself.
 - Rejected: more API rows (no combinations, ids differ per kind, needs research per new genre); a Room catalogue (migration
   for data rebuilt daily). Browse keeps at most 2,400 results per filter (100 pages); the header shows the real count.
+
+## Android box app
+**2026-12-28 · A separate app on its own branch, not one APK for both.** The user wants the working TV app left alone.
+- Own package, own update channel (a pre-release tagged `box`), same key. minSdk 23, because old boxes often stay on Android 6/7.
+- Rejected: one APK for TV + box (would change the TV app); a second repository (user: use the same one); a Gradle flavour on
+  `main` (touches the TV build); core library desugaring (only three small calls needed it).
+- Revisit if: the box features should come back to the TV, or merging `main` into the branch becomes painful.

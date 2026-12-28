@@ -11,7 +11,9 @@ import android.content.pm.ServiceInfo
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.net.wifi.WifiManager
+import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import app.bolbol.tv.core.database.DownloadEntity
@@ -43,18 +45,31 @@ class DownloadService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         lastStartId = startId
         val notification = DownloadNotifier.latest ?: DownloadNotifier(this).build(title = null, percent = null)
-        startForeground(DownloadNotifier.NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        if (Build.VERSION.SDK_INT >= 29) {
+            startForeground(DownloadNotifier.NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        } else {
+            startForeground(DownloadNotifier.NOTIFICATION_ID, notification)
+        }
         if (watchJob == null) {
             watchJob = scope.launch {
                 DownloadActivity.active.collect { active ->
                     if (!active) {
-                        stopForeground(STOP_FOREGROUND_REMOVE)
+                        removeFromForeground()
                         stopSelf(lastStartId) // a newer start (a new download meanwhile) keeps it running
                     }
                 }
             }
         }
         return START_NOT_STICKY
+    }
+
+    private fun removeFromForeground() {
+        if (Build.VERSION.SDK_INT >= 24) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+        } else {
+            @Suppress("DEPRECATION")
+            stopForeground(true)
+        }
     }
 
     override fun onDestroy() {
@@ -72,7 +87,9 @@ internal class DownloadNotifier(private val context: Context) {
     fun build(title: String?, percent: Int?): Notification {
         ensureChannel()
         val text = listOfNotNull(title, percent?.let { "${it.toPersianDigits()}٪" }).joinToString(" · ")
-        return Notification.Builder(context, CHANNEL_ID)
+        @Suppress("DEPRECATION") // Android 6/7 boxes have no notification channels.
+        val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(context, CHANNEL_ID) else Notification.Builder(context)
+        return builder
             .setSmallIcon(android.R.drawable.stat_sys_download)
             .setContentTitle(TITLE)
             .setContentText(text.ifEmpty { null })
@@ -99,6 +116,7 @@ internal class DownloadNotifier(private val context: Context) {
     }
 
     private fun ensureChannel() {
+        if (Build.VERSION.SDK_INT < 26) return
         if (manager?.getNotificationChannel(CHANNEL_ID) != null) return
         manager?.createNotificationChannel(NotificationChannel(CHANNEL_ID, CHANNEL_NAME, NotificationManager.IMPORTANCE_LOW))
     }
@@ -141,7 +159,11 @@ internal class AndroidEngineListener(context: Context) : EngineListener {
             notifier.build(title, percent)
             DownloadActivity.active.value = true
             try {
-                appContext.startForegroundService(serviceIntent)
+                if (Build.VERSION.SDK_INT >= 26) {
+                    appContext.startForegroundService(serviceIntent)
+                } else {
+                    appContext.startService(serviceIntent)
+                }
             } catch (e: RuntimeException) {
                 // API 31+ refuses a start from the background; the download still runs while the process lives.
                 DownloadLog.i("foreground service not started: ${e.message}")
@@ -202,9 +224,15 @@ internal class NetworkMonitor(context: Context) {
 
     fun watch(onAvailable: () -> Unit) {
         try {
-            manager?.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
+            val callback = object : ConnectivityManager.NetworkCallback() {
                 override fun onAvailable(network: Network) = onAvailable()
-            })
+            }
+            if (Build.VERSION.SDK_INT >= 24) {
+                manager?.registerDefaultNetworkCallback(callback)
+            } else {
+                val internet = NetworkRequest.Builder().addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build()
+                manager?.registerNetworkCallback(internet, callback)
+            }
         } catch (e: RuntimeException) {
             DownloadLog.i("network callback not registered: ${e.message}")
         }

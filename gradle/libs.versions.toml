@@ -9,7 +9,7 @@ kotlin = "2.4.21"
 ksp = "2.3.12"
 # Android SDK levels (read by every module's build file)
 compileSdk = "37"
-minSdk = "29"          # Android 10: the Xiaomi Mi TV P1
+minSdk = "23"          # Android 6: old phone-style Android boxes (the Mi TV P1 is API 30)
 targetSdk = "36"
 # AndroidX
 androidxCore = "1.19.1"

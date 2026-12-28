@@ -5,6 +5,7 @@ import app.bolbol.tv.core.model.CatalogFilter
 import app.bolbol.tv.core.model.CatalogSort
 import app.bolbol.tv.core.model.LocalHomeRow
 import app.bolbol.tv.core.network.IndexedTitle
+import java.util.Collections
 import java.util.PriorityQueue
 
 /**
@@ -114,7 +115,7 @@ internal object LocalHomeRows {
             heap.add(item)
             if (heap.size > size) heap.poll()
         }
-        fun sorted(): List<T> = heap.sortedWith(order.reversed())
+        fun sorted(): List<T> = heap.sortedWith(Collections.reverseOrder(order)) // not Comparator.reversed(): API 24+
     }
 
 }
