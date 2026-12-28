@@ -1,7 +1,7 @@
 package app.bolbol.tv.core.network
 
 import app.bolbol.tv.core.network.dto.SearchIndexEntryDto
-import kotlinx.serialization.json.decodeToSequence
+import kotlinx.serialization.json.okio.decodeBufferedSourceToSequence
 import kotlinx.serialization.json.DecodeSequenceMode
 import kotlinx.serialization.ExperimentalSerializationApi
 import app.bolbol.tv.core.model.CatalogException
@@ -108,7 +108,8 @@ internal class RetrofitCatalogRemote(
             val body = response.body() ?: throw IOException("empty search index")
             var count = 0
             body.use { b ->
-                json.decodeToSequence(b.byteStream(), SearchIndexEntryDto.serializer(), DecodeSequenceMode.ARRAY_WRAPPED)
+                // okio, not an InputStream: Android 6's UTF-8 decoder throws "Bad position" on a large streamed body.
+                json.decodeBufferedSourceToSequence(b.source(), SearchIndexEntryDto.serializer(), DecodeSequenceMode.ARRAY_WRAPPED)
                     .forEach { dto -> dto.toIndexed(images)?.let { sink(it); count++ } }
             }
             SearchIndexFetch.Updated(response.headers()["Last-Modified"], count)

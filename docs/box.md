@@ -24,11 +24,15 @@ GitHub never reports a pre-release as "latest", so the TV is never offered a box
 - **Old-API guards**: notification channels, foreground service, network callback, install permission; no `java.time`,
   `Map.putIfAbsent` or `Comparator.reversed` (they do not exist on Android 6/7).
 
+- **Title index** is read with `kotlinx-serialization-json-okio`: Android 6's own UTF-8 decoder throws "Bad position" on a large
+  streamed file, which silently disabled search for new titles, categories and the local home rows. Don't go back to `InputStream`.
+
 ## Before every box release
 1. Merge `main`, bump `versionCode`/`versionName` in `app/build.gradle.kts`.
 2. `:<module>:lintDebug` must show **no `[NewApi]`** line: each one is a crash on an old box.
 3. `navigation3` officially needs API 24 (`tools:overrideLibrary` in the manifest): start the app on an API 23 emulator.
-4. `tools/release.sh --notes "…"` (add `--publish` only when the user says so).
+4. On that emulator, check that `files/search/search-index-v2.tsv` exists after a few minutes (its failure is silent).
+5. `tools/release.sh --notes "…"` (add `--publish` only when the user says so).
 
 ## Verified (2026-12-28, Android 6.0 emulator, 1280×720, 1 GB RAM, 96 MB heap, stand-in site)
 Start, home, series page, player with Persian subtitles, mouse click, 22 MB title index, in-app update to a test version.
