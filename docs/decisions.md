@@ -98,7 +98,7 @@ form `username`/`password` → `data.token`; `Authorization: Bearer`. Token stor
 membership is checked before toggling). **Progress sync:** push `current_time` (seconds) to the site's watch-list when the
 player closes; pull once per app start, filling titles/episodes missing locally or further on the server.
 
-## Local files (planned, postponed 2026-10-14)
+## Local files (v1.3, planned)
 **2026-10-12 · (planned) USB playback reuses the online pipeline via negative title ids.** Local titles get ids < 0 from a
 new `local_title` table, so progress, title snapshots, prefs, subtitle offsets, Continue Watching, Watch Next, auto-next and
 the episodes panel work without changes; a local file is keyed by USB volume UUID + relative path. DB v1 → v2 is additive
@@ -108,3 +108,45 @@ sync apply. Continue Watching for local titles: shared row vs separate row, both
 - Rejected: a separate progress store for local files (duplicates every resume/CW path); `READ_EXTERNAL_STORAGE` + MediaStore
   only (on API 30 it can't see sidecar `.srt` files); VLC/Kodi side by side (loses our UI, subtitles and history).
 - Revisit if: the TV doesn't allow all-files access, or the user wants LAN (PC/NAS) sources instead of USB.
+
+## Updates, downloads, genres (v1.4)
+**2026-10-14 · In-app update from a public releases-only repo** (user choice). `rasoulnorouzi/mehrnaz-releases` holds only
+signed APKs + `update.json` (version, URL, size, SHA-256, Persian notes); the code repo stays private. The app checks at most
+once a day, verifies the SHA-256, installs with `PackageInstaller` (one-time "install unknown apps" switch). Same key as
+`tools/release.sh`, so data survives. The APK is publicly downloadable by URL; it holds no secrets (login is typed on the TV).
+- Rejected: reading the private repo (would need a token in the app); serving from the PC on Wi-Fi (PC must be on);
+  upload from the phone page (the APK still has to reach the phone first).
+**2026-10-14 · Update source changed: the code repo itself** (supersedes the releases-only repo above). The user made the
+repo public and asked for a new name: `bolboljan-androidtv` → **`rasoulnorouzi/mehrnaz-tv`**. Updates come from its Releases
+(`releases/latest/download/update.json`). History was checked for secrets before relying on it being public: none (the signing
+key and passwords live in `~/.bolboltv/`, the login token only on the TV).
+**2026-10-14 · The update button lives only in Settings › «به‌روزرسانی»** (user: "update button should come in settings
+as update part"). The daily background check still runs, so the section already shows «نسخهٔ … آماده است» when opened.
+**2026-10-14 · Offline saving is now in scope** (was out of scope because of 16 GB storage). Guard rails instead: the
+quality is asked every time with sizes and free space shown, a 300 MB free-space margin, one download at a time, and a
+clear «حذف» everywhere. DB v1 → v2 adds the download table (tested migration). USB files (v1.3) are postponed by the user.
+**2026-10-14 · Offline saving engine: own resumable OkHttp writer to one plain file per item** (v1.4-1; reasons in
+`core/download/README.md`). A saved copy is an ordinary `.mp4` played through `DefaultDataSource` (`file://`), so the
+streaming path, its LoadControl and memory budget are untouched and no `SimpleCache` is shared between modules; Room's
+`download` table (DB v2, tested `Migration(1,2)`) is the only source of truth. Range + `If-Range` resume, back-off retry,
+network-callback pause/resume, a `dataSync` foreground service and the 300 MB free-space rule are ours (unit-tested).
+- Rejected: Media3 `DownloadManager` + `DownloadService` + `SimpleCache` (second SQLite index to keep in step, 5 MB span
+  files, a cache instance the player must share, `CacheDataSource` in the playback path).
+- Revisit if: streams become HLS/DASH (then Media3's segment downloaders are worth it).
+**2026-10-14 · Genres come from a researched per-kind table** (movie and series genre ids differ, docs/api.md quirk 13),
+exposed as `CatalogRepository.genres(category)`, so the source can later move to an API endpoint without touching the UI.
+
+## Search and mirrors without app updates (v1.5)
+**2026-10-24 · Search uses an on-device copy of the site's daily `search-data.json`** (user: new titles such as "Carrie 2026"
+were not findable; "it should be fully automated"). The API search misses new titles by their Latin name. The 28.7 MB index
+is 4.2 MB gzipped and answers 304 when unchanged, so a refresh every 12 h is cheap; it is streamed to a compact file and
+scanned per query (no big in-memory structure on the 2 GB TV, no DB migration). API search stays as the fallback.
+- Rejected: Room table + FTS (schema migration for a cache that is rebuilt daily); holding the index in memory (~10 MB on
+  a 2 GB TV); searching only by Persian titles through the API (the user types Latin names).
+**2026-10-24 · Mirrors learn redirects.** A domain move announced by a redirect is adopted and saved automatically.
+- Revisit if: the site moves without redirects; then a mirror list published with the releases (`update.json`) is next.
+**2026-10-29 · Categories and Home recommendations are computed on the TV from the daily index** (v1.6). The API only
+knows one genre/country/top-250 filter at a time with per-kind ids; the index has genres, countries, dub flag, year, IMDb
+and date added for ~100 % of titles, so every combination works offline-fast and stays current by itself.
+- Rejected: more API rows (no combinations, ids differ per kind, needs research per new genre); a Room catalogue (migration
+  for data rebuilt daily). Browse keeps at most 2,400 results per filter (100 pages); the header shows the real count.

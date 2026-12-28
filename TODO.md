@@ -6,7 +6,7 @@ Task numbers match `docs/plan.md`. Owner: M = manager (Opus) · PE = player-engi
 UI = tv-ui-engineer (Sonnet) · DE = data-engineer (Sonnet) · QA = qa-device (Sonnet) ·
 PA = perf-analyst (Sonnet) · R = researcher (Sonnet) · C = chores (Haiku) · U = you (the user)
 
-Last updated: 2026-10-12 (**v1.3 «فایل‌های من» (USB playback) planned**, not started) · 2026-10-11 (**v1.2.0 released**: playback speed; before that **v1.1.0**: prev/next, episodes panel, CW «go to page», faster quality switch, 3 colours, 0.5 s sync only)
+Last updated: 2026-10-25 (**v1.5.0 released**: search finds new titles by itself) · 2026-10-14 (**v1.4.0 released**: in-app update, offline saving, genres, search keyboard + prediction, phone-remote typing bug, player prev/next swap, details episode box; USB files postponed) · 2026-10-12 (**v1.3 «فایل‌های من» (USB playback) planned**, not started) · 2026-10-11 (**v1.2.0 released**: playback speed; before that **v1.1.0**: prev/next, episodes panel, CW «go to page», faster quality switch, 3 colours, 0.5 s sync only)
 📺 = needs the real TV (waits until the TV is available; everything else uses the emulator)
 
 ---
@@ -93,16 +93,45 @@ Last updated: 2026-10-12 (**v1.3 «فایل‌های من» (USB playback) plann
 
 ## 📋 To do
 
-### Later «فایل‌های من»: USB movies and series (⏸ postponed by the user 2026-10-14; planned 2026-10-12)
-Full spec: `docs/plan.md` §Later: «فایل‌های من». User's folders: `Show/Season N/episodes` or `Show/episodes`; files are MKV and MP4,
+### v1.6: categories + recommendations (✅ released 2026-10-29 as v1.6.0)
+- [x] 2026-10-29 · Data (M): index v2 (genres, countries, date added), combinable filter + 3 sorts, facets, Home rows; tests
+- [x] 2026-10-29 · UI: filter bar + pickers on «فیلم‌ها»/«سریال‌ها» (UI agent), local Home rows (UI agent); wiring (M)
+- [x] 2026-10-29 · Emulator QA: Home rows (for-you tuned: no cartoons for a horror drama), dubbed + India = 1,272 films,
+  real counts (movies ~28k, series 10,440), pickers focus «همه» first. Shots: shots/2026-10-29/h*.png, f*.png (M)
+
+### v1.5.1: choppy playback after standby / resume (✅ released 2026-10-29, user report)
+- [x] 2026-10-29 · Cause: resume paths reused the old item (`onStart` → `prepare()`) or started at the exact second (up to 10 s of
+  hidden decoding on the MT9611); only a quality switch (keyframe start, fresh source) fixed it. Fix: resume + screen-visible-again
+  use the keyframe path; `StutterGuard` reloads in place when > 30 % frames drop (≤ 1/min, ≤ 3/stream). Emulator: HOME → back
+  resumes paused at 0:57 via "reload in place", plays on; no false trigger. 📺 needs confirmation on the real TV (M)
+
+### v1.5: search finds new titles by itself (🔄 2026-10-24, user report: "Carrie 2026" missing)
+- [x] 2026-10-24 · Cause: API `post/search` misses new titles by Latin name (empty `normalized_title`); lists are fresh (M)
+- [x] 2026-10-24 · Fix: on-device copy of the site's daily `search-data.json` (4.2 MB gz, 304 when unchanged, every 12 h,
+  checked at start + every 6 h), local search + predictions, API fallback; mirrors learn domain moves from redirects;
+  tests (network streaming/304/failover/redirect-learning, index refresh/ranking/fallback) (M)
+- [x] 2026-10-25 · v1.5.0 QA on a fresh Android 11 TV emulator (MiTV_API30_QA; the old one no longer trusts the PC adb key): v1.4.0 search "carrie" has no 2026 series (bug reproduced) → v1.5.0 over it finds «کری / Carrie 2026» first, "dustfall" too, opens and plays with subtitles; released (M)
+
+### v1.4: update in-app, offline saving, genres, search, fixes (🔄 started 2026-10-14; spec docs/plan.md §v1.4)
+- [x] 2026-10-14 · v1.4-0 Contract (DownloadRepository, UpdateRepository, Genre) + skeleton modules core:download, core:update, feature:downloads (M)
+- [x] 2026-10-14 · v1.4-1 Download engine (own resumable writer, one at a time, foreground service) + DB v1→v2 (tested migration) + offline playback; v1.4-7 «قسمت بعد» on the right (PE). Emulator: 480p episode saved in ~1 min, played with Wi-Fi off with saved subtitles, deleted
+- [x] 2026-10-14 · v1.4-2 Downloads UI (details «دانلود» + quality dialog with sizes/free space, red «حذف دانلود» with confirm, per-episode control, «دانلودها» tab + screen with «حذف»/«حذف همه», offline-start button) and v1.4-3 episode box that scrolls inside itself. Merged; awaiting engine wiring + device QA (UI)
+- [x] 2026-10-14 · v1.4-4 Genres: 23 movie + 17 series genres (ids from the site's genre pages, spot-checked; no API endpoint exists), one chip row «همه · ۲۵۰ برتر · … | ژانرها». Merged; tests pass; device QA pending (DE)
+- [x] 2026-10-14 · v1.4-5 Search keyboard (44 dp keys, prediction row from recents + a local title index; site index is 28.7 MB so not used) and v1.4-6 phone-remote fix (root cause: the QR panel was a Dialog that closed on the first text and stopped the phone server). Merged; tests pass; device QA pending (UI + M)
+- [x] 2026-10-14 · v1.4-8 In-app update: core:update (daily check, SHA-256, PackageInstaller, one-time permission), Settings › «به‌روزرسانی» (only there, user request), release.sh `--publish` + tools/serve-update.sh. Merged + wired; device QA pending (DE + M)
+- [x] 2026-10-14 · v1.4-9 Wiring + full emulator QA on MiTV_API30 (M): v1.4.0 over v1.2.0 keeps history; in-app update v1.4.0→v1.4.1 test build works (after 2 fixes); downloads → offline play → delete; search predictions; phone remote 5 texts in a row; genre/quick chips. Fixed in QA: install-result receiver, update-page focus, startup crash on a bad update URL, dev URL field focus trap, top bar «ت..», Latin digits, browse initial focus, free space after delete. Screens: shots/2026-10-14/
+- [x] 2026-10-14 · **v1.4.0 RELEASED**: code pushed to rasoulnorouzi/mehrnaz-tv, GitHub release v1.4.0 with APK + update.json; `releases/latest/download/update.json` verified, APK checksum matches (M)
+
+### v1.3 «فایل‌های من»: USB movies and series (⏸ postponed by the user 2026-10-14; planned 2026-10-12)
+Full spec: `docs/plan.md` §v1.3. User's folders: `Show/Season N/episodes` or `Show/episodes`; files are MKV and MP4,
 with no subtitle, a sidecar `.srt`, or embedded soft subtitles.
-- [ ] usb-1 `core:model` contract for local titles (negative ids) + `LocalMediaRepository` (M)
-- [ ] usb-2 USB scan + series/season/episode detector + DB v1→v2 (2 new tables, tested migration) (DE)
-- [ ] usb-3 Local playback: `.srt` + Persian encoding detection, embedded subs drawn by our renderer, subtitle + audio menus, FFmpeg audio ext. if needed (PE)
-- [ ] usb-4 «فایل‌های من» screens: entry on home, grid, series + movie pages (UI)
-- [ ] usb-5 Continue Watching **both options** (A: one shared row with USB badge, B: separate «ادامه از فلش» row) + Settings switch; user picks on the TV, then remove the loser (UI + M)
-- [ ] usb-6 Wiring, `tools/tv.sh` USB access grant, emulator QA with a fake USB, signed release over v1.2.0 (M + QA)
-- [ ] 📺 usb-7 On the TV: USB format, "all files access" setting, AC3/DTS audio, 4K HEVC from USB (U + PA)
+- [ ] v1.3-1 `core:model` contract for local titles (negative ids) + `LocalMediaRepository` (M)
+- [ ] v1.3-2 USB scan + series/season/episode detector + DB v1→v2 (2 new tables, tested migration) (DE)
+- [ ] v1.3-3 Local playback: `.srt` + Persian encoding detection, embedded subs drawn by our renderer, subtitle + audio menus, FFmpeg audio ext. if needed (PE)
+- [ ] v1.3-4 «فایل‌های من» screens: entry on home, grid, series + movie pages (UI)
+- [ ] v1.3-5 Continue Watching **both options** (A: one shared row with USB badge, B: separate «ادامه از فلش» row) + Settings switch; user picks on the TV, then remove the loser (UI + M)
+- [ ] v1.3-6 Wiring, `tools/tv.sh` USB access grant, emulator QA with a fake USB, signed release over v1.2.0 (M + QA)
+- [ ] 📺 v1.3-7 On the TV: USB format, "all files access" setting, AC3/DTS audio, 4K HEVC from USB (U + PA)
 
 ### v1.x ideas / follow-ups
 - [ ] 📺 Check 2× at 1080p on the real TV (the emulator's software decoder can't; the MT9611 hardware decoder should) (PA)

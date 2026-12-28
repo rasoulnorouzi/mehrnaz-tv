@@ -4,6 +4,12 @@ import app.bolbol.tv.core.database.HomeCacheDao
 import app.bolbol.tv.core.database.HomeCacheEntity
 import app.bolbol.tv.core.model.CatalogException
 import app.bolbol.tv.core.model.CatalogRepository
+import app.bolbol.tv.core.model.TitleType
+import app.bolbol.tv.core.model.LocalHomeRow
+import app.bolbol.tv.core.model.CatalogFacets
+import app.bolbol.tv.core.model.CatalogFilter
+import app.bolbol.tv.core.model.Category
+import app.bolbol.tv.core.model.Genre
 import app.bolbol.tv.core.model.HomeFeed
 import app.bolbol.tv.core.model.HomeSection
 import app.bolbol.tv.core.model.ListQuery
@@ -11,6 +17,7 @@ import app.bolbol.tv.core.model.Page
 import app.bolbol.tv.core.model.TitleDetails
 import app.bolbol.tv.core.model.TitleSummary
 import app.bolbol.tv.core.network.CatalogRemoteDataSource
+import app.bolbol.tv.core.network.GenreTable
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -44,6 +51,9 @@ internal class RoomHomeCacheStore(private val dao: HomeCacheDao) : HomeCacheStor
  *   while a long-running process still picks up new episodes.
  * - Everything runs on [io].
  */
+/** Page size of local search results (the grid loads more when the last rows get focus). */
+private const val LOCAL_PAGE_SIZE = 24
+
 internal class CatalogRepositoryImpl(
     private val remote: CatalogRemoteDataSource,
     private val homeCache: HomeCacheStore,
@@ -51,13 +61,16 @@ internal class CatalogRepositoryImpl(
     private val clock: () -> Long = System::currentTimeMillis,
     detailsCacheSize: Int = DETAILS_CACHE_SIZE,
     detailsTtlMs: Long = DETAILS_TTL_MS,
+    /** The site's own daily search index on disk (v1.5); null in tests that don't need it. */
+    private val searchIndex: LocalSearchIndex? = null,
 ) : CatalogRepository {
 
+    private val suggestionIndex = TitleSuggestionIndex(io)
     private val detailsCache = LruTtlCache<Long, TitleDetails>(detailsCacheSize, detailsTtlMs, clock)
 
     override fun homeFeed(): Flow<HomeFeed> = flow {
         val cached = loadCachedSections()
-        if (cached != null) emit(HomeFeed(cached, fromCache = true))
+        if (cached != null) emit(HomeFeed(cached, fromCache = true).also { suggestionIndex.addSections(it.sections) })
 
         // Emit outside the try block: a failure of the collector must not be mistaken for a network failure.
         val fresh: List<HomeSection>? = try {
@@ -66,7 +79,7 @@ internal class CatalogRepositoryImpl(
             if (cached == null) throw e
             null // keep showing the cache, finish quietly
         }
-        if (fresh != null) emit(HomeFeed(fresh, fromCache = false))
+        if (fresh != null) emit(HomeFeed(fresh, fromCache = false).also { suggestionIndex.addSections(it.sections) })
     }.flowOn(io)
 
     override suspend fun details(id: Long): TitleDetails {
@@ -77,12 +90,67 @@ internal class CatalogRepositoryImpl(
     }
 
     override suspend fun list(query: ListQuery, page: Int): Page<TitleSummary> =
-        withContext(io) { remote.list(query, page) }
+        withContext(io) { remote.list(query, page).also { suggestionIndex.add(it.items) } }
 
+    /**
+     * The on-device copy of the site's index first (it has every title, also ones added after this build: the API
+     * search misses new titles by their Latin name); the API search when there is no index yet or it finds nothing.
+     */
     override suspend fun search(text: String, page: Int): Page<TitleSummary> {
         if (text.isBlank()) return Page(emptyList(), page = 1, totalPages = 1)
-        return withContext(io) { remote.search(text.trim(), page) }
+        val local = searchIndex?.search(text)
+        if (!local.isNullOrEmpty()) {
+            val totalPages = (local.size + LOCAL_PAGE_SIZE - 1) / LOCAL_PAGE_SIZE
+            val items = local.drop((page - 1).coerceAtLeast(0) * LOCAL_PAGE_SIZE).take(LOCAL_PAGE_SIZE)
+            return Page(items, page = page, totalPages = totalPages)
+        }
+        return withContext(io) { remote.search(text.trim(), page).also { suggestionIndex.add(it.items) } }
     }
+
+    override suspend fun suggestions(prefix: String, limit: Int): List<String> =
+        searchIndex?.suggest(prefix, limit)?.takeIf { it.isNotEmpty() } ?: suggestionIndex.suggest(prefix, limit)
+
+    // v1.6 categories and Home rows, from the same on-device index ----------------------------------------------
+
+    private val browseLock = Any()
+    private var browseCache: Triple<Long, CatalogFilter, LocalSearchIndex.BrowseResult>? = null
+    private val facetsCache = HashMap<Pair<Long, TitleType>, CatalogFacets>()
+
+    override suspend fun browse(filter: CatalogFilter, page: Int): Page<TitleSummary>? {
+        val index = searchIndex ?: return null
+        val version = index.version
+        val cached = synchronized(browseLock) { browseCache?.takeIf { it.first == version && it.second == filter }?.third }
+        val result = cached ?: index.browse(filter)?.also { r ->
+            synchronized(browseLock) { browseCache = Triple(version, filter, r) }
+        } ?: return null
+        // totalPages reflects every match (the header's count); only the first MAX_BROWSE are kept for paging.
+        val totalPages = ((result.total + LOCAL_PAGE_SIZE - 1) / LOCAL_PAGE_SIZE).coerceAtLeast(1)
+        val items = result.items.drop((page - 1).coerceAtLeast(0) * LOCAL_PAGE_SIZE).take(LOCAL_PAGE_SIZE)
+        return Page(items, page = page, totalPages = totalPages)
+    }
+
+    override suspend fun facets(type: TitleType): CatalogFacets? {
+        val index = searchIndex ?: return null
+        val key = index.version to type
+        synchronized(browseLock) { facetsCache[key] }?.let { return it }
+        return index.facets(type)?.also { synchronized(browseLock) { facetsCache[key] = it } }
+    }
+
+    override suspend fun localHomeRows(watchedIds: List<Long>): List<LocalHomeRow> {
+        val index = searchIndex ?: return emptyList()
+        return try {
+            LocalHomeRows.build(index, watchedIds, clock())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
+    /** Refreshes the on-device search index if it is older than half a day (called once per app start). */
+    suspend fun refreshSearchIndex(force: Boolean = false): Boolean = searchIndex?.refreshIfStale(force) ?: false
+
+    override suspend fun genres(category: Category): List<Genre> = GenreTable.forCategory(category)
 
     /** Cached rows, or null when there is no cache, it is unreadable, or it no longer parses. */
     private suspend fun loadCachedSections(): List<HomeSection>? {

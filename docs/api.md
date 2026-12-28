@@ -384,7 +384,7 @@ fetch('https://majnoonbazar.ir/tracker.php', { method: 'POST', body: FormData{
 `majnoonbazar.ir` is also the image CDN host. The `|0` suffix of the token was the same on both mirrors; if it is `<hash>|<userId>`, `0` means guest (speculation). `tracker.php` may accept other actions (for example saving progress), which is worth probing once an account exists. Local Room storage remains the safe default.
 
 Other open items:
-- Static search index: `YAS_SEARCH.json_url = https://euploadi.com/wp-content/uploads/search-data.json` (`version "1791668064"`) feeds the website's typeahead. Not downloaded; may allow offline/instant search.
+- Static search index: `YAS_SEARCH.json_url = https://euploadi.com/wp-content/uploads/search-data.json` (`version "1791668064"`) feeds the website's typeahead. **Evaluated 2026-10-14 (v1.4-5): one HEAD request says `Content-Length: 28673013` (~28 MB, cacheable for 30 days), so it is NOT downloaded** (a 2 GB TV should not parse a 28 MB JSON for a nicety). See "Search predictions" below.
 - Pagination beyond `total_page`; `page` on search; whether `country`/`genres`/`imdbtop250` combine; ids outside the home sample.
 - Series dub representation, multi-season ordering, 0- vs 1-based season/episode numbers, empty-result shapes of the season endpoints.
 - `/post/player-links` params; `/file/*`; actor/director/comment shapes; meaning of `sub_type`, `playonline_active` when `""`, and non-empty `dl_price`/`encoder_link`/`dl_sound`.
@@ -417,3 +417,44 @@ Other open items:
   player-links streams/seasons when they parse and are non-empty (movie entries or series blocks, key-matched download/player
   blocks, audio from `type_link`/`type` == `dub`), otherwise the links embedded in the detail. Episodes are merged per
   (season, episode) across all blocks, so an episode carries sub and dub streams in every quality, or only the audio that exists.
+
+
+## Search predictions (v1.4-5)
+
+The keyboard's prediction row (up to 6 chips above the keys) is built locally, with no extra requests:
+`CatalogRepository.suggestions(prefix, limit)` is answered by `TitleSuggestionIndex` (core:data), a prefix index over the
+titles (Latin and Persian) the app has already received: home rows (cached and fresh), search result pages and list pages
+(max 4000 titles, in memory only, rebuilt lazily on the IO dispatcher). A title matches when the normalised query is a prefix
+of the title or of any word-start suffix of it; whole-title prefixes rank first, then shorter titles. Normalisation: ي/ى to ی,
+ك to ک, ZWNJ and punctuation to a space, Persian/Arabic digits to ASCII, Latin lower-case. The search screen adds recent
+searches in front and debounces by 120 ms. Because the index only knows titles seen so far, predictions get better the more the
+person browses and searches; the 28 MB `search-data.json` remains the option if a full catalogue index is ever wanted.
+
+## Genre lists for movies and series (v1.4-4, researched 2026-10-14)
+
+- There is no genre endpoint: `wp/v2/taxonomies` exposes only `category`/`post_tag`/menus, and `wp/v2/genres` is 404. The home HTML menu links `/genre/<slug>/` (movies, 24 genres) and `/seriegenre/<slug>/` (series, 17); the `<body class="... term-N">` of each archive page is the id used by `?genres=N`.
+- `GET /post/movies?genres=ID` and `/post/series?genres=ID` filter correctly (spot-checked: movies 376 has 58 pages, series 117 has 136, versus 2337/859 unfiltered). Movie genre 94637 (TV contest) has only 2 items and is dropped; the list items themselves carry no genre field.
+- The app ships a static table (`core/network` `GenreTable`: 23 movie genres, 17 series genres, ids never shared between kinds, quirk 13), served by `CatalogRepository.genres(category)`. Series lack موزیکال/ورزشی/وسترن/کوتاه/آهنگ/فیلم نوآر. Combining `genres` with `country`/`imdbtop250` stays unverified, so the UI applies one filter at a time. Raw notes: `research/genres/genre-ids-2026-10-14.md`.
+
+## Search index: the site's own `search-data.json` (v1.5, found 2026-10-24)
+**Problem found by the user:** "Carrie 2026" (series 624084, added after v1.4.0) was on the site but not findable in the app.
+**Cause:** `GET /post/search` matches new posts only by their Persian title. Their `normalized_title` is empty, so a Latin
+query ("carrie", "dustfall", "inside the circle") misses every recent title. The API itself is fresh: list endpoints show them.
+**Fix:** the app keeps its own copy of the website's typeahead index:
+- `GET /wp-content/uploads/search-data.json` on the API mirrors (not the image CDNs): a top-level array of ~38.5k entries
+  `{post_id, type: "movies"|"series", title, fa_title, normalized_title, link, thumb (207x310, site-relative), year,
+  imdb_rate, genres[], countries[], has_dubbed, has_subtitle, post_date, post_modified}`; sample:
+  `research/webapp/api/search-data-sample.json`. Rebuilt by the site daily (Last-Modified 2026-10-24 03:19 GMT).
+- 28.7 MB raw, **4.2 MB gzipped** (OkHttp asks for gzip), `If-Modified-Since` → **304**, `Range` works; served by
+  euploadi.com, uuploadi.ir, playgen.ir. Its `Cache-Control: max-age=2592000, immutable` must not reach the HTTP cache:
+  the request sends `Cache-Control: no-store` (`SearchIndexInterceptor` fails over across the API mirrors).
+- `core:data` `LocalSearchIndex`: refresh at app start and every 6 h while open (download only if the copy is > 12 h old,
+  conditional), streamed into `filesDir/search/search-index-v1.tsv` (one line per title, normalised key first), swapped
+  in atomically; an empty or failed download never replaces a good copy. Search scans the file line by line (all query
+  words in title + Persian title + year; prefix > word start > contains; newest first), 24 per page; the API search
+  is the fallback when there is no index yet or it finds nothing. Predictions use it too.
+
+## Mirrors that move (v1.5)
+`MirrorInterceptor` learns a new domain by itself: when a mirror redirects an API call to another host that answers with
+the API, that host becomes the first mirror and is saved (`SharedPreferences bolbol_mirrors`), so a domain change on the
+site needs no app update. A mirror that dies without a redirect is still covered by failover to the other built-in hosts.

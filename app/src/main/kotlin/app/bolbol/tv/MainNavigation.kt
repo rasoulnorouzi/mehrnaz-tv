@@ -1,5 +1,11 @@
 package app.bolbol.tv
 
+import app.bolbol.tv.feature.browse.toRouteString
+import app.bolbol.tv.feature.browse.catalogFilterFromRoute
+import app.bolbol.tv.core.model.TitleType
+import app.bolbol.tv.feature.downloads.DownloadsViewModel
+import app.bolbol.tv.feature.downloads.DownloadsScreen
+import app.bolbol.tv.feature.settings.SettingsSection
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -86,14 +92,19 @@ fun MainNavigation(app: BolbolApp, pendingDeepLink: MutableStateFlow<WatchKey?>)
                     onViewAll = { q, title ->
                         open(BrowseRoute(title, q.category.name, q.country, q.genre, q.imdbTop250))
                     },
+                    onOpenDownloads = { open(DownloadsRoute) },
+                    onViewAllLocal = { filter, title ->
+                        val category = if (filter.type == TitleType.SERIES) Category.SERIES else Category.MOVIES
+                        open(BrowseRoute(title, category.name, type = filter.type?.name, filter = filter.toRouteString() ?: "s=NEWEST_ADDED"))
+                    },
                     onNavigate = { dest ->
                         when (dest) {
-                            HomeDestination.MOVIES -> open(BrowseRoute("فیلم‌ها", Category.MOVIES.name))
-                            HomeDestination.SERIES -> open(BrowseRoute("سریال‌ها", Category.SERIES.name))
+                            HomeDestination.MOVIES -> open(BrowseRoute("فیلم‌ها", Category.MOVIES.name, type = TitleType.MOVIE.name))
+                            HomeDestination.SERIES -> open(BrowseRoute("سریال‌ها", Category.SERIES.name, type = TitleType.SERIES.name))
                             HomeDestination.SEARCH -> open(SearchRoute)
                             HomeDestination.MY_LIST -> open(AccountRoute)
                             HomeDestination.PROFILE -> open(ProfileRoute)
-                            HomeDestination.SETTINGS -> open(SettingsRoute)
+                            HomeDestination.SETTINGS -> open(SettingsRoute())
                         }
                     },
                 )
@@ -104,6 +115,7 @@ fun MainNavigation(app: BolbolApp, pendingDeepLink: MutableStateFlow<WatchKey?>)
                         factory = DetailsViewModel.factory(
                             route.titleId, data.catalog, data.watch, data.prefs, myList = app.myListActions,
                             focusSeason = route.focusSeason, focusEpisode = route.focusEpisode,
+                            downloads = app.downloads,
                         ),
                     ),
                     onPlay = { key, start -> open(PlayerRoute(key.postId, key.season, key.episode, start)) },
@@ -118,7 +130,13 @@ fun MainNavigation(app: BolbolApp, pendingDeepLink: MutableStateFlow<WatchKey?>)
                     imdbTop250 = route.imdbTop250,
                 )
                 BrowseScreen(
-                    viewModel = viewModel(factory = BrowseViewModel.factory(query, route.title, data.catalog)),
+                    viewModel = viewModel(
+                        factory = BrowseViewModel.factory(
+                            query, route.title, data.catalog,
+                            type = route.type?.let { name -> TitleType.entries.firstOrNull { it.name == name } },
+                            initialFilter = catalogFilterFromRoute(route.filter),
+                        ),
+                    ),
                     onOpenTitle = { open(DetailsRoute(it.id)) },
                 )
             }
@@ -174,8 +192,9 @@ fun MainNavigation(app: BolbolApp, pendingDeepLink: MutableStateFlow<WatchKey?>)
                     ),
                 )
             }
-            entry<SettingsRoute> {
+            entry<SettingsRoute> { route ->
                 SettingsScreen(
+                    initialSection = SettingsSection.valueOf(route.section),
                     viewModel = viewModel(
                         factory = SettingsViewModel.factory(
                             prefs = data.prefs,
@@ -183,8 +202,18 @@ fun MainNavigation(app: BolbolApp, pendingDeepLink: MutableStateFlow<WatchKey?>)
                             currentMirror = { data.currentMirror },
                             resetMirrors = { data.resetServers() },
                             versionName = app.versionName,
+                            updates = app.updates,
+                            updateScope = app.appScope,
+                            manifestUrlOverride = { app.updateSettings.manifestUrlOverride },
+                            setManifestUrlOverride = { app.updateSettings.manifestUrlOverride = it },
                         ),
                     ),
+                )
+            }
+            entry<DownloadsRoute> {
+                DownloadsScreen(
+                    viewModel = viewModel(factory = DownloadsViewModel.factory(app.downloads)),
+                    onPlay = { item -> open(PlayerRoute(item.key.postId, item.key.season, item.key.episode, PlayerRoute.ASK)) },
                 )
             }
             entry<ComingSoonRoute> { route -> ComingSoon(route.title) }
