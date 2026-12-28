@@ -6,9 +6,9 @@ import app.bolbol.tv.core.model.UpdateFailure
 import app.bolbol.tv.core.model.UpdateState
 
 /** What a button on the update page does. */
-internal enum class UpdateAction { CHECK, DOWNLOAD, OPEN_PERMISSION_SETTINGS, NONE }
+enum class UpdateAction { CHECK, DOWNLOAD, OPEN_PERMISSION_SETTINGS, NONE }
 
-internal data class UpdateButton(val label: String, val action: UpdateAction)
+data class UpdateButton(val label: String, val action: UpdateAction)
 
 /**
  * Everything the update page shows for one [UpdateState]: a status line, optional notes/size, and one or two
@@ -17,7 +17,7 @@ internal data class UpdateButton(val label: String, val action: UpdateAction)
  * Every Persian sentence here starts with a Persian word (BolbolText takes the paragraph direction from the first
  * strong character, see [PERFORMANCE_DESCRIPTION]).
  */
-internal data class UpdateUi(
+data class UpdateUi(
     val status: String,
     /** Highlight the status in the accent colour (a new version is waiting). */
     val highlight: Boolean = false,
@@ -34,7 +34,7 @@ internal const val PERMISSION_EXPLANATION =
     "برای نصب نسخهٔ تازه، اندروید باید اجازه بدهد «مهرناز» برنامه نصب کند. این کار فقط یک بار لازم است. " +
         "دکمهٔ زیر را بزنید، کلید کنار «مهرناز» را روشن کنید. اندروید برنامه را می‌بندد؛ «مهرناز» را دوباره باز کنید و در «تنظیمات › به‌روزرسانی» دکمهٔ «دانلود و نصب» را بزنید."
 
-internal fun updateUi(state: UpdateState): UpdateUi = when (state) {
+fun updateUi(state: UpdateState): UpdateUi = when (state) {
     UpdateState.Idle -> UpdateUi(
         status = "برای دیدن نسخهٔ تازه، دکمهٔ زیر را بزنید.",
         buttons = listOf(UpdateButton(CHECK_LABEL, UpdateAction.CHECK)),

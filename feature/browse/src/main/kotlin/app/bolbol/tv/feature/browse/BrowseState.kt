@@ -7,13 +7,13 @@ import app.bolbol.tv.core.model.CatalogFilter
 import app.bolbol.tv.core.model.Genre
 import app.bolbol.tv.core.model.TitleSummary
 
-internal enum class BrowsePhase { Loading, Content, Empty, Error }
+enum class BrowsePhase { Loading, Content, Empty, Error }
 
 /**
  * What [BrowseScreen] draws. The last focused poster is deliberately **not** in here: it changes
  * on every D-pad move and must not recompose the screen (see [BrowseViewModel.lastFocusedId]).
  */
-internal data class BrowseUiState(
+data class BrowseUiState(
     val title: String,
     /** Chips; empty = no chip row. */
     val filters: List<BrowseFilter>,

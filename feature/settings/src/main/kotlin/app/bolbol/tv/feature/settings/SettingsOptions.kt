@@ -8,7 +8,7 @@ import app.bolbol.tv.core.model.SubtitlePosition
 import app.bolbol.tv.core.model.SubtitleStyle
 
 /** One user edit of the subtitle look (docs/subtitles.md §Settings). */
-internal sealed interface SubtitleChange {
+sealed interface SubtitleChange {
     data class Enabled(val value: Boolean) : SubtitleChange
 
     /** Index into [SubtitleStyle.SIZE_STEPS]. */
@@ -38,7 +38,7 @@ internal fun SubtitleStyle.sizeStepIndex(): Int =
  * One row of chips in a settings page: Persian [label], chip texts, which chip [selectedIndex] is
  * selected in a value of type [S], and the [change] that choosing a chip produces.
  */
-internal class OptionSpec<S, C>(
+class OptionSpec<S, C>(
     val label: String,
     val options: List<String>,
     val selectedIndex: (S) -> Int,
@@ -46,7 +46,7 @@ internal class OptionSpec<S, C>(
 )
 
 /** The six subtitle option rows, in display order. */
-internal val SubtitleOptionSpecs: List<OptionSpec<SubtitleStyle, SubtitleChange>> = listOf(
+val SubtitleOptionSpecs: List<OptionSpec<SubtitleStyle, SubtitleChange>> = listOf(
     OptionSpec(
         label = "زیرنویس",
         options = listOf("روشن", "خاموش"),
@@ -86,7 +86,7 @@ internal val SubtitleOptionSpecs: List<OptionSpec<SubtitleStyle, SubtitleChange>
 )
 
 /** One user edit of the default playback choices. */
-internal sealed interface PlaybackChange {
+sealed interface PlaybackChange {
     data class Audio(val value: AudioType) : PlaybackChange
     data class Quality(val value: Int) : PlaybackChange
 }
@@ -101,7 +101,7 @@ internal val AudioOptions = listOf(AudioType.DUBBED, AudioType.SUBTITLED)
 internal val QualityOptions = listOf(1080, 720, 480)
 
 /** The two playback option rows. A null preference selects no chip (index -1). */
-internal val PlaybackOptionSpecs: List<OptionSpec<PlaybackPrefs, PlaybackChange>> = listOf(
+val PlaybackOptionSpecs: List<OptionSpec<PlaybackPrefs, PlaybackChange>> = listOf(
     OptionSpec(
         label = "صدای پیش‌فرض",
         options = listOf("دوبله", "زیرنویس"),

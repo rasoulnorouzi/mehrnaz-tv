@@ -13,7 +13,7 @@ internal const val COUNTRY_TURKEY = 1198
  * screen's **base** query on its own (never stacked): the API's behaviour for combined filters
  * is unverified (docs/api.md §10).
  */
-internal enum class BrowseFilter(val label: String) {
+enum class BrowseFilter(val label: String) {
     All("همه"),
     Top250("۲۵۰ برتر IMDb"),
     Iranian("ایرانی"),

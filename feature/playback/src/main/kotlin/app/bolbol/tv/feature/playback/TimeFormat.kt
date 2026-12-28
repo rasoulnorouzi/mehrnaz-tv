@@ -6,7 +6,7 @@ import app.bolbol.tv.core.designsystem.toPersianDigits
  * Player clock text with ASCII digits ("47:12", "1:02:03"); the UI converts it with
  * toPersianDigits(). [withHours] forces the H: part so current and total times line up.
  */
-internal fun formatPlaybackTime(ms: Long, withHours: Boolean = ms >= 3_600_000L): String {
+fun formatPlaybackTime(ms: Long, withHours: Boolean = ms >= 3_600_000L): String {
     val totalSeconds = (ms.coerceAtLeast(0) / 1000)
     val h = totalSeconds / 3600
     val m = (totalSeconds % 3600) / 60
@@ -26,7 +26,7 @@ private fun Long.twoDigits(): String = if (this < 10) "0$this" else toString()
  * value is wrapped in an LTR isolate (U+2066 … U+2069) so the sign stays on the number's left
  * inside the RTL sentence («همگام‌سازی: +۱۲٫۵ ثانیه»).
  */
-internal fun formatSubtitleOffset(offsetMs: Int): String {
+fun formatSubtitleOffset(offsetMs: Int): String {
     val abs = kotlin.math.abs(offsetMs.toLong())
     val whole = abs / 1000
     val tenths = (abs % 1000) / 100
@@ -41,7 +41,7 @@ internal fun formatSubtitleOffset(offsetMs: Int): String {
  * Wrapped in an LTR isolate (U+2066 ... U+2069) so the × stays on the number's right inside RTL text. Normal
  * speed (1×) is shown as «عادی» in the UI; this still returns "۱×" for it.
  */
-internal fun formatSpeedMultiplier(speed: Float): String {
+fun formatSpeedMultiplier(speed: Float): String {
     val hundredths = Math.round(speed * 100f)
     val whole = hundredths / 100
     val frac = hundredths % 100

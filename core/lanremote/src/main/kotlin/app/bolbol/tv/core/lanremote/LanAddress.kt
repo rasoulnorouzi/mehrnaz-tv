@@ -7,7 +7,7 @@ import java.net.Inet4Address
 import java.net.NetworkInterface
 
 /** One IPv4 address of this device, with the name of the interface that carries it (may be unknown). */
-internal data class LanCandidate(val interfaceName: String?, val address: String)
+data class LanCandidate(val interfaceName: String?, val address: String)
 
 /**
  * Chooses the address the phone should connect to. Pure: the caller injects the candidate list, best-guess first
@@ -18,7 +18,7 @@ internal data class LanCandidate(val interfaceName: String?, val address: String
  * cellular, USB tethering, containers). Among the rest, private ranges (192.168/16, 10/8, 172.16/12) win over other
  * addresses (e.g. carrier-grade NAT 100.64/10); the first candidate wins within a class.
  */
-internal object LanAddressSelector {
+object LanAddressSelector {
     private val rejectedInterfacePrefixes = listOf(
         "lo", "tun", "tap", "ppp", "pptp", "rmnet", "ccmni", "dummy", "p2p", "rndis", "docker", "veth", "ipsec",
         "wg", "clat", "v4-",
@@ -65,7 +65,7 @@ internal object LanAddressSelector {
 }
 
 /** Reads this device's addresses from Android, then lets [LanAddressSelector] pick one. `null` when offline. */
-internal class AndroidLanAddress(private val context: Context) : () -> String? {
+class AndroidLanAddress(private val context: Context) : () -> String? {
     override fun invoke(): String? = LanAddressSelector.select(collect())
 
     private fun collect(): List<LanCandidate> {

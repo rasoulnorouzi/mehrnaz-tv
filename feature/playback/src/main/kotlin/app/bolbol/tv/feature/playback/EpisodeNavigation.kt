@@ -14,7 +14,7 @@ import app.bolbol.tv.core.model.WatchKey
  * for a series both buttons are always drawn (stable layout) and disabled at the first / last episode.
  */
 @Immutable
-internal data class EpisodeButtons(
+data class EpisodeButtons(
     val visible: Boolean,
     val previous: WatchKey?,
     val next: WatchKey?,
@@ -45,7 +45,7 @@ internal const val MIN_VISIBLE_FRACTION = 0.03f
 
 /** One row of the episodes panel. */
 @Immutable
-internal data class EpisodeRowUi(
+data class EpisodeRowUi(
     val key: WatchKey,
     val number: Int,
     /** The title worth showing next to «قسمت ۳»; null for the server's generic "Episode 3". */
@@ -59,11 +59,11 @@ internal data class EpisodeRowUi(
 )
 
 /** The panel's season tabs; the season of [current] is preselected (falls back to the first). */
-internal fun initialPanelSeason(seasons: List<Season>, current: WatchKey): Int? =
+fun initialPanelSeason(seasons: List<Season>, current: WatchKey): Int? =
     seasons.firstOrNull { it.number == current.season }?.number ?: seasons.firstOrNull()?.number
 
 /** Rows for [season] of title [postId], with saved [progress] (any title's entries are ignored). */
-internal fun episodeRows(
+fun episodeRows(
     postId: Long,
     season: Season,
     progress: List<PlaybackProgress>,

@@ -8,7 +8,7 @@ import androidx.compose.runtime.Immutable
  */
 
 /** The two keyboard layouts. Both are a hard requirement (user, 2026-10-11). */
-internal enum class KeyboardLanguage(val code: String) {
+enum class KeyboardLanguage(val code: String) {
     Persian("fa"),
     English("en"),
     ;

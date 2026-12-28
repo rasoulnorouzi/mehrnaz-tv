@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Casting talks to TVs on the home Wi-Fi in plain HTTP (UPnP has nothing else), and a TV's address cannot be listed
+     here in advance, so plain HTTP is allowed. The site, the films and updates all have https addresses of their own
+     in core/network and core/update; updates are also checked by SHA-256 and by Android against the signing key. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** Everything [AccountScreen] draws. [loaded] is false until the account state and the list were read once. */
-internal data class AccountUiState(
+data class AccountUiState(
     val loaded: Boolean = false,
     val loggedIn: Boolean = false,
     val myList: List<TitleSummary> = emptyList(),
@@ -58,7 +58,7 @@ class AccountViewModel(
     @Suppress("UNUSED_PARAMETER") vipDaysLeft: Flow<Int?> = flowOf(null),
 ) : ViewModel() {
 
-    internal val state: StateFlow<AccountUiState> = combine(
+    val state: StateFlow<AccountUiState> = combine(
         account.state,
         account.myList(),
     ) { accountState, list ->

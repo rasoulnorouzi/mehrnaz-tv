@@ -196,7 +196,7 @@ internal fun visibleProgress(fraction: Float): Float =
 private val GenericEpisodeTitle = Regex("""^\s*(episode|ep\.?|قسمت)\s*[\d۰-۹]*\s*$""", RegexOption.IGNORE_CASE)
 
 /** The title worth showing next to "قسمت ۳": null for the server's generic "Episode 3" placeholder. */
-internal fun episodeSubtitle(title: String): String? {
+fun episodeSubtitle(title: String): String? {
     val trimmed = title.trim()
     if (trimmed.isEmpty() || GenericEpisodeTitle.matches(trimmed)) return null
     return trimmed

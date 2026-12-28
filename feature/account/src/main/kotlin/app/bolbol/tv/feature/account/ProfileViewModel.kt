@@ -37,17 +37,17 @@ data class AccountProfile(
 )
 
 /** Where the login form is: nothing going on, a request in flight, or the last attempt's Persian error. */
-internal sealed interface LoginPhase {
+sealed interface LoginPhase {
     data object Idle : LoginPhase
     data object Submitting : LoginPhase
     data class Error(val message: String) : LoginPhase
 }
 
 /** The «همگام‌سازی دوباره» button: idle, running, or how the last run ended ([Done] clears itself). */
-internal enum class SyncPhase { Idle, Syncing, Done, Failed }
+enum class SyncPhase { Idle, Syncing, Done, Failed }
 
 /** Everything [ProfileScreen] draws. [loaded] is false until the account state was read once. */
-internal data class ProfileUiState(
+data class ProfileUiState(
     val loaded: Boolean = false,
     val loggedIn: Boolean = false,
     /** The signed-in user's profile; null while signed out. */
@@ -71,10 +71,10 @@ internal fun vipLabel(daysLeft: Int?): String? =
     daysLeft?.takeIf { it > 0 }?.let { "اشتراک ویژه: ${it.toPersianDigits()} روز مانده" }
 
 /** The VIP status line of the profile card: the days left, or «بدون اشتراک ویژه». */
-internal fun vipStatusText(daysLeft: Int?): String = vipLabel(daysLeft) ?: "بدون اشتراک ویژه"
+fun vipStatusText(daysLeft: Int?): String = vipLabel(daysLeft) ?: "بدون اشتراک ویژه"
 
 /** The name to greet the user with: the display name, else the username, else the e-mail. */
-internal val AccountProfile.shownName: String?
+val AccountProfile.shownName: String?
     get() = displayName?.trim()?.takeIf { it.isNotEmpty() }
         ?: username?.trim()?.takeIf { it.isNotEmpty() }
         ?: email?.trim()?.takeIf { it.isNotEmpty() }
@@ -111,7 +111,7 @@ class ProfileViewModel(
     private var syncJob: Job? = null
     private var loggingOut = false
 
-    internal val state: StateFlow<ProfileUiState> = combine(
+    val state: StateFlow<ProfileUiState> = combine(
         account.state,
         profile,
         loginPhase,
@@ -150,7 +150,7 @@ class ProfileViewModel(
     // --- login ---------------------------------------------------------------------------------------------------
 
     /** One login attempt. Blank fields are rejected here without a request; a second press while one runs is ignored. */
-    internal fun login(username: String, password: String) {
+    fun login(username: String, password: String) {
         if (loginPhase.value == LoginPhase.Submitting) return
         if (username.isBlank() || password.isEmpty()) {
             loginPhase.value = LoginPhase.Error(MSG_CREDENTIALS_REQUIRED)
@@ -174,7 +174,7 @@ class ProfileViewModel(
     }
 
     /** Typing again clears the last error. */
-    internal fun onInputChanged() {
+    fun onInputChanged() {
         if (loginPhase.value is LoginPhase.Error) loginPhase.value = LoginPhase.Idle
     }
 
@@ -185,7 +185,7 @@ class ProfileViewModel(
      * went: [SyncPhase.Done] (clears itself after a few seconds) when the repository reports success, otherwise
      * [SyncPhase.Failed] (until the next try). A press while a sync runs is ignored.
      */
-    internal fun syncNow() {
+    fun syncNow() {
         if (syncPhase.value == SyncPhase.Syncing) return
         syncJob?.cancel()
         syncPhase.value = SyncPhase.Syncing
@@ -218,12 +218,12 @@ class ProfileViewModel(
     // --- logout --------------------------------------------------------------------------------------------------
 
     /** «خروج از حساب» was pressed: ask first. */
-    internal fun requestLogout() {
+    fun requestLogout() {
         confirmingLogout.value = true
     }
 
     /** «انصراف» / Back: keep the session. */
-    internal fun cancelLogout() {
+    fun cancelLogout() {
         confirmingLogout.value = false
     }
 
@@ -231,7 +231,7 @@ class ProfileViewModel(
      * «بله، خروج»: forgets the token (local My List and watch progress stay) and closes the dialog. Ignored unless the
      * dialog is open, and while a logout is already running.
      */
-    internal fun confirmLogout() {
+    fun confirmLogout() {
         if (!confirmingLogout.value || loggingOut) return
         loggingOut = true
         viewModelScope.launch {

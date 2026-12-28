@@ -68,7 +68,7 @@ internal object SearchStrings {
 }
 
 /** What went wrong, in terms the UI can word in Persian. */
-internal enum class SearchError(val message: String) {
+enum class SearchError(val message: String) {
     Offline("اتصال به اینترنت برقرار نیست. اتصال تلویزیون را بررسی کنید و دوباره تلاش کنید."),
     AllMirrorsDown("سرور در دسترس نیست. کمی بعد دوباره تلاش کنید."),
     BadResponse("پاسخ سرور نامعتبر بود. دوباره تلاش کنید."),

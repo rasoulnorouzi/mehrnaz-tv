@@ -99,9 +99,9 @@ class SettingsViewModel(
         setManifestUrlOverride(trimmed)
     }
 
-    internal fun onSubtitleChange(change: SubtitleChange) = subtitle.update { it.reduce(change) }
+    fun onSubtitleChange(change: SubtitleChange) = subtitle.update { it.reduce(change) }
 
-    internal fun onPlaybackChange(change: PlaybackChange) = playback.update { it.reduce(change) }
+    fun onPlaybackChange(change: PlaybackChange) = playback.update { it.reduce(change) }
 
     fun onShowPerformance(value: Boolean) = appSettings.setShowPerformance(value)
 

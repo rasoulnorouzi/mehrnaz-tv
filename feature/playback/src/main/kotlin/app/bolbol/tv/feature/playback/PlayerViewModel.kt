@@ -130,7 +130,7 @@ class PlayerViewModel(
     val switchEpisode: Flow<WatchKey> = switchEpisodeChannel.receiveAsFlow()
 
     /** Prev/next buttons for the controls (hidden for movies). */
-    internal val episodeButtons: EpisodeButtons = request.episodeButtons()
+    val episodeButtons: EpisodeButtons = request.episodeButtons()
 
     /** The «قسمت‌ها» button/panel exists (a series with an episode list). */
     val hasEpisodePanel: Boolean = request.hasEpisodePanel()

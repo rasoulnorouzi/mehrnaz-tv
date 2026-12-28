@@ -62,7 +62,7 @@ class BrowseViewModel(
             filter = startFilter,
         ),
     )
-    internal val state: StateFlow<BrowseUiState> = _state.asStateFlow()
+    val state: StateFlow<BrowseUiState> = _state.asStateFlow()
 
     /**
      * Id of the poster that last had focus (null before the first focus and after a chip change).
@@ -114,17 +114,17 @@ class BrowseViewModel(
     }
 
     /** Picks [option] in the [kind] picker. */
-    internal fun pick(kind: FilterKind, option: PickerOption) {
+    fun pick(kind: FilterKind, option: PickerOption) {
         val f = _state.value.filter ?: return
         applyFilter(f.withOption(kind, option))
     }
 
-    internal fun toggleDubbed() {
+    fun toggleDubbed() {
         val f = _state.value.filter ?: return
         applyFilter(f.copy(dubbedOnly = !f.dubbedOnly))
     }
 
-    internal fun clearFilters() {
+    fun clearFilters() {
         val f = _state.value.filter ?: return
         applyFilter(f.cleared())
     }
@@ -155,7 +155,7 @@ class BrowseViewModel(
     }
 
     /** Called when the poster with [id] at grid position [index] gains focus. */
-    internal fun onItemFocused(id: Long, index: Int) {
+    fun onItemFocused(id: Long, index: Int) {
         lastFocusedId = id
         val s = _state.value
         val busy = s.phase != BrowsePhase.Content || s.loadingMore || s.loadMoreError != null
@@ -168,7 +168,7 @@ class BrowseViewModel(
      */
     internal var reloadFromChip = false
 
-    internal fun selectFilter(filter: BrowseFilter) {
+    fun selectFilter(filter: BrowseFilter) {
         val s = _state.value
         if (s.filter != null || filter !in apiFilters || (filter == s.selected && s.phase != BrowsePhase.Error)) return
         reloadFromChip = true
@@ -178,7 +178,7 @@ class BrowseViewModel(
     }
 
     /** Reloads the grid from page 1 for [genre] (replaces any quick chip; the API's combined-filter behaviour is unverified). */
-    internal fun selectGenre(genre: Genre) {
+    fun selectGenre(genre: Genre) {
         val s = _state.value
         if (s.filter != null || genre !in s.genres || (genre == s.selectedGenre && s.phase != BrowsePhase.Error)) return
         reloadFromChip = true
@@ -188,10 +188,10 @@ class BrowseViewModel(
     }
 
     /** Retry after the first page failed. */
-    internal fun retry() = loadFirstPage()
+    fun retry() = loadFirstPage()
 
     /** Fetches the next page (normal paging, and the retry after a failed one). One request at a time. */
-    internal fun loadMore() {
+    fun loadMore() {
         val s = _state.value
         if (job?.isActive == true || s.phase != BrowsePhase.Content || !paging.hasMore) return
         _state.update { it.copy(loadingMore = true, loadMoreError = null) }

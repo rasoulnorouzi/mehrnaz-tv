@@ -22,7 +22,7 @@ internal const val LABEL_CLEAR_FILTERS = "پاک کردن فیلترها"
 internal const val MESSAGE_NO_MATCH = "چیزی با این فیلترها پیدا نشد"
 
 /** The four pickers of the filter bar (the dubbed toggle needs none). */
-internal enum class FilterKind(val title: String) {
+enum class FilterKind(val title: String) {
     Genre("ژانر"),
     Country("کشور"),
     Decade("سال"),
@@ -39,7 +39,7 @@ internal fun sortLabel(sort: CatalogSort): String = when (sort) {
 }
 
 /** One row of a picker. Exactly one of [text] / [number] / [sort] is set, or none for «همه». */
-internal data class PickerOption(
+data class PickerOption(
     val label: String,
     val text: String? = null,
     val number: Int? = null,
@@ -47,7 +47,7 @@ internal data class PickerOption(
 )
 
 /** Options of [kind]: «همه» first (not for sort), then the facets in their order. */
-internal fun pickerOptions(kind: FilterKind, facets: CatalogFacets?): List<PickerOption> = when (kind) {
+fun pickerOptions(kind: FilterKind, facets: CatalogFacets?): List<PickerOption> = when (kind) {
     FilterKind.Genre -> listOf(PickerOption(LABEL_ALL)) + facets?.genres.orEmpty().map { PickerOption(it, text = it) }
     FilterKind.Country -> listOf(PickerOption(LABEL_ALL)) + facets?.countries.orEmpty().map { PickerOption(it, text = it) }
     FilterKind.Decade -> listOf(PickerOption(LABEL_ALL)) + facets?.decades.orEmpty().map { PickerOption(decadeLabel(it), number = it) }
@@ -55,7 +55,7 @@ internal fun pickerOptions(kind: FilterKind, facets: CatalogFacets?): List<Picke
 }
 
 /** Whether [option] is the current value of [kind] in this filter. */
-internal fun CatalogFilter.isSelected(kind: FilterKind, option: PickerOption): Boolean = when (kind) {
+fun CatalogFilter.isSelected(kind: FilterKind, option: PickerOption): Boolean = when (kind) {
     FilterKind.Genre -> option.text == genre
     FilterKind.Country -> option.text == country
     FilterKind.Decade -> option.number == decade
@@ -75,7 +75,7 @@ internal fun CatalogFilter.withOption(kind: FilterKind, option: PickerOption): C
 }
 
 /** Text of the bar button for [kind]: «ژانر: همه» / «کشور: کره جنوبی» / «سال: دههٔ ۲۰۲۰» / «مرتب‌سازی: تازه‌ترین‌ها». */
-internal fun CatalogFilter.buttonLabel(kind: FilterKind): String {
+fun CatalogFilter.buttonLabel(kind: FilterKind): String {
     val value = when (kind) {
         FilterKind.Genre -> genre ?: LABEL_ALL
         FilterKind.Country -> country ?: LABEL_ALL
@@ -86,7 +86,7 @@ internal fun CatalogFilter.buttonLabel(kind: FilterKind): String {
 }
 
 /** True when the picker of [kind] holds a non-default value (the button shows as selected). */
-internal fun CatalogFilter.isSet(kind: FilterKind): Boolean = when (kind) {
+fun CatalogFilter.isSet(kind: FilterKind): Boolean = when (kind) {
     FilterKind.Genre -> genre != null
     FilterKind.Country -> country != null
     FilterKind.Decade -> decade != null
@@ -97,7 +97,7 @@ internal fun CatalogFilter.isSet(kind: FilterKind): Boolean = when (kind) {
 internal fun CatalogFilter.cleared(): CatalogFilter = CatalogFilter(type = type)
 
 /** True when anything (including the sort) differs from the plain page: shows «پاک کردن». */
-internal fun CatalogFilter.isActive(): Boolean = this != cleared()
+fun CatalogFilter.isActive(): Boolean = this != cleared()
 
 /** Short summary of the active filters for the header, e.g. «کره جنوبی · دوبله فارسی»; empty when none. */
 internal fun CatalogFilter.summary(): String = buildList {
@@ -118,7 +118,7 @@ internal fun localCountLabel(phase: BrowsePhase, totalPages: Int, itemCount: Int
 }
 
 /** Header sub-line of the local mode: filter summary and count. */
-internal fun localSubtitle(state: BrowseUiState): String {
+fun localSubtitle(state: BrowseUiState): String {
     val f = state.filter ?: return ""
     return listOf(f.summary(), localCountLabel(state.phase, state.totalPages, state.items.size))
         .filter { it.isNotEmpty() }

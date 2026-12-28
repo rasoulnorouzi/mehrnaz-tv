@@ -29,7 +29,7 @@ internal const val SEARCH_DEBOUNCE_MS = 400L
 internal const val PREDICTION_DEBOUNCE_MS = 120L
 internal const val MAX_PREDICTIONS = 6
 
-internal enum class SearchPhase {
+enum class SearchPhase {
     /** Query shorter than [MIN_QUERY_LENGTH]: recent searches and a hint. */
     Idle,
 
@@ -40,7 +40,7 @@ internal enum class SearchPhase {
     Error,
 }
 
-internal data class SearchUiState(
+data class SearchUiState(
     /** Text shown in the query field (as typed). */
     val query: String = "",
     val language: KeyboardLanguage = KeyboardLanguage.Persian,
@@ -89,7 +89,7 @@ class SearchViewModel internal constructor(
         this(catalog, SharedPrefsSearchStore(context), Dispatchers.IO, SEARCH_DEBOUNCE_MS)
 
     private val _state = MutableStateFlow(SearchUiState())
-    internal val state: StateFlow<SearchUiState> = _state.asStateFlow()
+    val state: StateFlow<SearchUiState> = _state.asStateFlow()
 
     /** One search to run; [nonce] forces a re-run of the same text (retry). */
     private data class Request(
@@ -134,7 +134,7 @@ class SearchViewModel internal constructor(
     }
 
     /** A prediction chip was chosen: fill the query with it and search right away. */
-    internal fun onPredictionClicked(text: String) {
+    fun onPredictionClicked(text: String) {
         setText(text, immediate = true, remember = true, language = detectLanguage(text))
     }
 
@@ -171,7 +171,7 @@ class SearchViewModel internal constructor(
         }
     }
 
-    internal fun onRecentClicked(query: String) {
+    fun onRecentClicked(query: String) {
         setText(query, immediate = true, language = detectLanguage(query))
     }
 
@@ -183,12 +183,12 @@ class SearchViewModel internal constructor(
     }
 
     /** Text typed on the phone (phone remote); replaces the query and switches the layout display. */
-    internal fun onExternalInput(typed: String) {
+    fun onExternalInput(typed: String) {
         val text = sanitizeInput(typed)
         setText(text, language = detectLanguage(text))
     }
 
-    internal fun retry() {
+    fun retry() {
         requests.update { it.copy(nonce = it.nonce + 1, immediate = true) }
     }
 
@@ -266,7 +266,7 @@ class SearchViewModel internal constructor(
     }
 
     /** Called when the poster at [index] gets focus; loads the next page from the last row on. */
-    internal fun onResultFocused(index: Int, columns: Int) {
+    fun onResultFocused(index: Int, columns: Int) {
         val s = _state.value
         if (s.phase == SearchPhase.Results && isInLastRow(index, s.items.size, columns)) loadMore()
     }
@@ -303,7 +303,7 @@ class SearchViewModel internal constructor(
     // region Recents and focus restore
 
     /** The user opened [item] from the current results: remember the search and the item. */
-    internal fun onResultOpened(item: TitleSummary) {
+    fun onResultOpened(item: TitleSummary) {
         openedId = item.id
         if (activeQuery.isNotEmpty()) addRecent(activeQuery)
     }
