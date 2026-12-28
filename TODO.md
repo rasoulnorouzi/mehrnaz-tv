@@ -97,7 +97,8 @@ Last updated: 2026-10-25 (**v1.5.0 released**: search finds new titles by itself
 - [x] 2026-12-28 · Own app `app.mehrnaz.box` from v1.6.0, on its own branch; the TV app and `main` untouched (M)
 - [x] 2026-12-28 · Android 6+ support: crash fixes, screen scaling, mouse clicks, old certificates, own update channel (M)
 - [x] 2026-12-28 · Checked on an Android 6 emulator incl. search index, categories, offline saving and in-app update; unit tests pass, no `[NewApi]` lint errors (M)
-- [ ] Publish the `box` pre-release (needs the user's go) · [ ] Try it on the real box (U)
+- [x] 2026-12-28 · **Box 1.6.0 published** as the pre-release `box` (user: "Publish box app"); the TV's "latest" is still v1.6.0 (M)
+- [ ] Try it on the real box: movies (H.264), speed, the real site (U)
 
 ### v1.6: categories + recommendations (✅ released 2026-10-29 as v1.6.0)
 - [x] 2026-10-29 · Data (M): index v2 (genres, countries, date added), combinable filter + 3 sorts, facets, Home rows; tests
