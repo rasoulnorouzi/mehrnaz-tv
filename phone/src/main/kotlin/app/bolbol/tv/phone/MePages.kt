@@ -147,7 +147,7 @@ private fun DownloadRow(row: DownloadRowUi, vm: DownloadsViewModel, nav: PhoneNa
         Cover(row.posterUrl, "", Modifier.size(52.dp, 78.dp))
         Column(Modifier.weight(1f).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Fa(row.titleText, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
-            Fa(listOfNotNull(row.subtitleLine, row.quality.toPersianDigits(), row.audio.fa).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = BolbolColors.TextSecondary, maxLines = 1)
+            Fa(dotted(row.subtitleLine, row.quality.toPersianDigits(), row.audio.fa), style = MaterialTheme.typography.bodySmall, color = BolbolColors.TextSecondary, maxLines = 1)
             val status = when (row.status) {
                 RowStatus.COMPLETED -> "آماده · ${formatBytesFa(row.bytesDownloaded)}"
                 RowStatus.QUEUED -> "در صف"

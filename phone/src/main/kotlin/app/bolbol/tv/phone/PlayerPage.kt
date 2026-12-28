@@ -1,11 +1,11 @@
 package app.bolbol.tv.phone
 
-import android.app.Activity
 import android.content.ComponentCallbacks2
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.view.SurfaceView
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -49,8 +49,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -127,9 +129,11 @@ fun PlayerPage(app: PhoneApp, route: PlayerRoute, nav: PhoneNav, replace: (Watch
 /** Landscape, no system bars, until the player leaves. */
 @Composable
 private fun FullScreen() {
-    val activity = LocalContext.current as Activity
+    val activity = LocalActivity.current ?: return
+    val bars = remember(activity) { WindowCompat.getInsetsController(activity.window, activity.window.decorView) }
+    // Android shows the bars again when the app was left and reopened.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { bars.hide(WindowInsetsCompat.Type.systemBars()) }
     DisposableEffect(activity) {
-        val bars = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
         bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         bars.hide(WindowInsetsCompat.Type.systemBars())
         activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
@@ -182,12 +186,12 @@ private fun Player(vm: PlayerViewModel, nav: PhoneNav, onExit: () -> Unit, repla
         if (controls && status.playWhenReady && !status.isEnded && panel == null) { delay(4_000); controls = false }
     }
     LaunchedEffect(status.isEnded) { if (status.isEnded && vm.request.next == null) controls = true }
-    LaunchedEffect(controls, panel) { vm.setChromeCovering(panel != null) }
+    LaunchedEffect(panel) { vm.setChromeCovering(panel != null) }
 
     // A TV connected as a second screen (Miracast, HDMI) gets the film alone; the phone keeps the controls.
     val display = rememberSecondDisplay()
     Box(
-        Modifier.fillMaxSize().pointerInput(vm) {
+        Modifier.fillMaxSize().keepScreenOn().pointerInput(vm) {
             detectTapGestures(
                 onTap = { controls = !controls; touches++ },
                 onDoubleTap = { at ->
@@ -203,10 +207,10 @@ private fun Player(vm: PlayerViewModel, nav: PhoneNav, onExit: () -> Unit, repla
     ) {
         if (display == null) {
             Video(vm.player, status.videoAspectRatio)
-            SubtitleLines(vm, style, if (controls && playing) 96 else 0)
+            SubtitleLines(vm, style, if (controls && playing) 48 else 0)
         } else {
             SecondScreen(display, vm)
-            Message("فیلم روی «${display.name}» پخش می‌شود")
+            Fa("فیلم روی «${display.name}» پخش می‌شود", Modifier.align(Alignment.BottomCenter).padding(bottom = 72.dp), color = BolbolColors.TextSecondary)
         }
         if (playing && error == null && (status.isBuffering || switching)) CircularProgressIndicator(Modifier.align(Alignment.Center).size(56.dp))
         AnimatedVisibility(playing && controls && error == null, enter = fadeIn(), exit = fadeOut()) {
@@ -262,7 +266,8 @@ internal fun Video(player: ExoPlayer, aspectRatio: Float) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         AndroidView(
             { SurfaceView(it).apply { keepScreenOn = true; player.setVideoSurfaceView(this) } },
-            Modifier.aspectRatio(aspectRatio.takeIf { it > 0f } ?: (16f / 9f)),
+            // Clipped: a SurfaceView cuts its hole through everything it may draw on, which is the whole window.
+            Modifier.aspectRatio(aspectRatio.takeIf { it > 0f } ?: (16f / 9f)).clipToBounds(),
             onRelease = { player.clearVideoSurfaceView(it) },
         )
     }

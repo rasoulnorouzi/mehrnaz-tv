@@ -144,7 +144,7 @@ private fun Content(s: DetailsUiState.Content, vm: DetailsViewModel, nav: PhoneN
                     d.summary.year?.toPersianDigits(), d.runtimeMinutes?.takeIf { it > 0 }?.let(::formatRuntimeFa),
                     d.ageRating?.takeIf { it.isNotBlank() }, d.countries.take(2).joinToString("، ").ifEmpty { null },
                 )
-                Fa(facts.joinToString(" · "), Modifier.padding(top = 12.dp), color = BolbolColors.Accent)
+                Fa(dotted(facts), Modifier.padding(top = 12.dp), color = BolbolColors.Accent)
                 if (d.genres.isNotEmpty()) Fa(d.genres.joinToString("، "), color = BolbolColors.TextSecondary)
                 d.updateText?.takeIf { it.isNotBlank() }?.let { Fa(it, color = BolbolColors.TextSecondary) }
                 val play = s.primary

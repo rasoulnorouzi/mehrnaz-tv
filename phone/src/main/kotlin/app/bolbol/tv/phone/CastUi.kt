@@ -9,6 +9,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -124,7 +126,7 @@ fun MiniRemote(s: CastSession, cast: CastManager, onOpen: () -> Unit) {
         Row(Modifier.padding(start = PagePadding, end = 4.dp).height(56.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(PhoneIcons.CastOn, null, tint = BolbolColors.Accent)
             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                Fa(listOfNotNull(s.request.title.shown, s.request.subtitleLine).joinToString(" · "), style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                Fa(dotted(s.request.title.shown, s.request.subtitleLine), style = MaterialTheme.typography.labelLarge, maxLines = 1)
                 Fa(statusText(s), style = MaterialTheme.typography.labelSmall, color = BolbolColors.TextSecondary, maxLines = 1)
             }
             IconBtn(if (s.isPlaying) PhoneIcons.Pause else BolbolIcons.Play, if (s.isPlaying) "توقف" else "پخش", onClick = cast::togglePlayPause)
@@ -134,6 +136,7 @@ fun MiniRemote(s: CastSession, cast: CastManager, onOpen: () -> Unit) {
 }
 
 /** The phone as the TV's remote. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RemotePage(app: PhoneApp, nav: PhoneNav) {
     val cast = app.castManager
@@ -162,20 +165,20 @@ fun RemotePage(app: PhoneApp, nav: PhoneNav) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     val r = s.request
                     if (r.key.isEpisode) IconBtn(PhoneIcons.Previous, "قسمت قبل", size = 30.dp, enabled = r.previous != null) { r.previous?.let { app.castTitle(s.target, it, null) } }
-                    OutlinedButton({ cast.seekBy(-10_000) }) { Text("−۱۰") }
+                    OutlinedButton({ cast.seekBy(-10_000) }) { Text("\u2066−۱۰\u2069") }
                     IconBtn(
                         if (s.isPlaying) PhoneIcons.Pause else BolbolIcons.Play, if (s.isPlaying) "توقف" else "پخش",
                         Modifier.size(72.dp).background(BolbolColors.Accent, RoundedCornerShape(50)), BolbolColors.OnAccent, 44.dp, onClick = cast::togglePlayPause,
                     )
-                    OutlinedButton({ cast.seekBy(10_000) }) { Text("+۱۰") }
+                    OutlinedButton({ cast.seekBy(10_000) }) { Text("\u2066+۱۰\u2069") }
                     if (r.key.isEpisode) IconBtn(PhoneIcons.Next, "قسمت بعد", size = 30.dp, enabled = r.next != null) { r.next?.let { app.castTitle(s.target, it, null) } }
                 }
             }
             val streams = s.request.streams
             if (!s.stream.url.startsWith("file:") && streams.size > 1) {
-                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
-                    streams.sortedByDescending { it.quality }.forEach { o ->
-                        FilterChip(o == s.stream, { if (o != s.stream) cast.switchStream(o) }, { Text("${o.quality.toPersianDigits()} ${o.audio.fa}", maxLines = 1) }, Modifier.weight(1f, fill = false))
+                FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+                    streams.sortedWith(compareBy({ it.audio }, { -it.quality })).forEach { o ->
+                        FilterChip(o == s.stream, { if (o != s.stream) cast.switchStream(o) }, { Text("${o.quality.toPersianDigits()} · ${o.audio.fa}") })
                     }
                 }
             }

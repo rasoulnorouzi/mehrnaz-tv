@@ -130,7 +130,7 @@ fun Poster(item: TitleSummary, modifier: Modifier = Modifier, onClick: () -> Uni
             }
         }
         Fa(item.shown, Modifier.padding(top = 6.dp), MaterialTheme.typography.labelLarge, maxLines = 1)
-        Fa(item.year?.toPersianDigits().orEmpty(), Modifier.padding(bottom = 4.dp), MaterialTheme.typography.labelSmall, BolbolColors.TextSecondary, maxLines = 1)
+        item.year?.let { Fa(it.toPersianDigits(), style = MaterialTheme.typography.labelSmall, color = BolbolColors.TextSecondary, maxLines = 1) }
     }
 }
 
@@ -153,7 +153,7 @@ fun PosterGrid(
             .collect { (last, _) -> if (last != null) nearEnd(last - headers) }
     }
     LazyVerticalGrid(
-        GridCells.Adaptive(104.dp), modifier.fillMaxSize(), state,
+        GridCells.Adaptive(98.dp), modifier.fillMaxSize(), state,
         contentPadding = PaddingValues(start = PagePadding, end = PagePadding, top = 4.dp, bottom = 24.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {

@@ -75,10 +75,15 @@ fun Fa(
     maxLines: Int = Int.MAX_VALUE,
     align: TextAlign = TextAlign.Start,
 ) {
-    val safe = remember(text) { text.bidiSafe() }
+    val safe = remember(text) { if (text.startsWith('\u2068')) text else text.bidiSafe() }
     val rtl = remember(style) { style.copy(textDirection = TextDirection.Rtl) }
     Text(safe, modifier, color = color, style = rtl, maxLines = maxLines, overflow = TextOverflow.Ellipsis, textAlign = align)
 }
+
+/** «a · b · c», each part isolated: otherwise a Persian number next to a Latin word trades places with it. */
+fun dotted(parts: List<String>): String = parts.joinToString(" · ") { "\u2068$it\u2069" }
+
+fun dotted(vararg parts: String?): String = dotted(parts.filterNotNull())
 
 /** Material Symbols paths (Apache 2.0), like `BolbolIcons`. */
 object PhoneIcons {

@@ -33,6 +33,8 @@ Last updated: 2026-10-25 (**v1.5.0 released**: search finds new titles by itself
 - [x] 2026-10-11 · Requirement recorded: search keyboard in **both Persian and English** (U)
 
 ## 🔄 In progress / waiting
+- [ ] 2026-12-28 · **Phone app 1.0.0** (user request): built and tested on the emulator (docs/phone.md); waits for the user's OK to
+  publish and for a real phone + real TV (Google Cast, LG/Samsung DLNA subtitles, Miracast) (M / U)
 - [x] 2026-10-11 · **v1.2.0 RELEASED: playback speed** (user request, fa): «سرعت پخش» ۰٫۵× · ۰٫۷۵× · عادی · ۱٫۲۵× · ۱٫۵× · ۲× in
   «تنظیمات پخش» (2 rows), natural pitch, shown in the controls' status line, kept for the app session (no DB change). Sonnet agent +
   M review/QA (2× measured on the emulator at 480p; chips de-stretched). GitHub release v1.2.0, APK sent (M)

@@ -23,6 +23,8 @@ uses the same short build file, and versions come from `gradle/libs.versions.tom
 | `:core:lanremote` | `app.bolbol.tv.core.lanremote` | Phone/QR remote: tiny LAN HTTP server + QR code composable |
 
 | `:feature:account` | `app.bolbol.tv.feature.account` | Profile (login / logout) + «لیست من» |
+| `:phone` | `app.bolbol.tv.phone` | The **phone app** (`app.mehrnaz.phone`, `docs/phone.md`): touch UI, navigation, DI wiring on top of the same core modules and feature ViewModels |
+| `:core:cast` | `app.bolbol.tv.core.cast` | Playing on a TV: Google Cast, DLNA, TV browser, LAN media server, subtitle export, cast service (only `:phone` uses it) |
 | `:baselineprofile` | (test module) | Baseline/Startup Profile generator (run on TV_API34) |
 | `:benchmark` | (test module) | Macrobenchmarks (run on the real TV) |
 

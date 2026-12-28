@@ -157,3 +157,16 @@ and date added for ~100 % of titles, so every combination works offline-fast and
 - Rejected: one APK for TV + box (would change the TV app); a second repository (user: use the same one); a Gradle flavour on
   `main` (touches the TV build); core library desugaring (only three small calls needed it).
 - Revisit if: the box features should come back to the TV, or merging `main` into the branch becomes painful.
+
+## Android phone app
+**2026-12-28 · A third app in the same repository and branch as the box app** (user: "the same for android phones… casting
+movies (of course with subtitle) into a tv"; "an app like the others, with internal update, with account or without login").
+- `:phone` has its own touch UI (Material 3) but uses the TV's ViewModels, whose visibility became `public`. Rejected: stretching
+  the TV screens to a phone (D-pad focus UI, 960 dp layouts); copying the logic (two places to fix every bug).
+- **Four ways to a TV, because no single one reaches every TV:** Google Cast first, DLNA for LG/Samsung/Sony, a page the phone serves
+  for any TV browser, and Miracast as a second screen. Subtitles are certain with Cast, browser and Miracast; with DLNA they
+  depend on the TV, so the picker names the browser as the way that always exists.
+- The film goes through the phone when the TV cannot fetch it itself (DLNA TVs often refuse https; Cast and browsers need CORS
+  headers, which the app checks at play time). Rejected: burning subtitles into the picture on the phone (battery, heat, quality).
+- Plain HTTP is allowed in this app only: LAN TVs have no https and unknown addresses.
+- Revisit if: a real TV refuses DLNA subtitles often enough to put the browser first.

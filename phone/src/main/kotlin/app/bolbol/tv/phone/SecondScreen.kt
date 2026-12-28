@@ -8,6 +8,7 @@ import android.util.Log
 import android.view.Display
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -49,7 +50,7 @@ fun rememberSecondDisplay(): Display? {
 /** Shows only the film and its subtitles on [display], instead of a copy of the phone's screen. */
 @Composable
 fun SecondScreen(display: Display, vm: PlayerViewModel) {
-    val activity = LocalContext.current as ComponentActivity
+    val activity = LocalActivity.current as? ComponentActivity ?: return
     DisposableEffect(display, vm) {
         val presentation = FilmPresentation(activity, display, vm)
         try {
