@@ -53,7 +53,7 @@ fun HomePage(app: PhoneApp, vm: HomeViewModel, nav: PhoneNav) {
     val update by app.updates.state.collectAsStateWithLifecycle()
     var menu by remember { mutableStateOf<ContinueWatchingItem?>(null) }
     Column(Modifier.fillMaxSize()) {
-        PageBar("مهرناز")
+        PageBar(APP_NAME)
         when (val s = state) {
             HomeUiState.Loading -> Loading()
             is HomeUiState.Error -> Message(

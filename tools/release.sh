@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # tools/release.sh (BOX branch, docs/box.md, docs/phone.md): build the box or phone release APK, sign it with the permanent
-# key using v1+v2+v3 (maximum installer compatibility), verify, and copy to dist/mehrnaz-<box|phone>-v<version>.apk.
+# key using v1+v2+v3 (maximum installer compatibility), verify, and copy to dist/ (mehrnaz-box-v<version>.apk, mei_tv-v<version>.apk).
 # The key lives outside the repo: ~/.bolboltv/keystore.properties (+ release.jks). Never commit it.
 #
 # Usage: tools/release.sh [--app box|phone] [--publish] [--notes "نکته‌های فارسی"] [--notes-file FILE]
@@ -23,8 +23,8 @@ while [[ $# -gt 0 ]]; do
   shift
 done
 case "$TAG" in
-  box) MODULE="app"; TITLE="مهرناز (Android box)"; ABOUT="Mehrnaz for phone-style Android boxes (Android 6+). Not for the TV." ;;
-  phone) MODULE="phone"; TITLE="مهرناز (Android phone)"; ABOUT="Mehrnaz for Android phones (Android 7+), with a button to play on a TV." ;;
+  box) MODULE="app"; TITLE="مهرناز (Android box)"; FILE="mehrnaz-box"; ABOUT="Mehrnaz for phone-style Android boxes (Android 6+). Not for the TV." ;;
+  phone) MODULE="phone"; TITLE="mei_tv (Android phone)"; FILE="mei_tv"; ABOUT="mei_tv for Android phones (Android 7+), with a button to play on a TV." ;;
   *) echo "release.sh: --app must be box or phone, got $TAG" >&2; exit 2 ;;
 esac
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -42,7 +42,7 @@ PACKAGE="$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" <<<"$BADGING")"
 VERSION="$(sed -n "s/.*versionName='\([^']*\)'.*/\1/p" <<<"$BADGING" | head -1)"
 VERSION_CODE="$(sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" <<<"$BADGING" | head -1)"
 mkdir -p "$ROOT/dist"
-OUT="$ROOT/dist/mehrnaz-$TAG-v$VERSION.apk"
+OUT="$ROOT/dist/$FILE-v$VERSION.apk"
 "$BT/zipalign" -f -p 4 "$IN" "$OUT.tmp"
 "$BT/apksigner" sign --ks "$(prop storeFile)" --ks-key-alias "$(prop keyAlias)" \
   --ks-pass "pass:$(prop storePassword)" --key-pass "pass:$(prop keyPassword)" \

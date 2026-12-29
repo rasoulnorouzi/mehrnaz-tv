@@ -48,6 +48,9 @@ private val Colors = darkColorScheme(
     onError = BolbolColors.TextPrimary,
 )
 
+/** What the user calls this app (2026-12-29); the TV and box apps stay «مهرناز». Same as `app_name`. */
+const val APP_NAME = "mei_tv"
+
 /** The TV app's scale and colours, in phone Material. Right-to-left whatever the phone's own language is. */
 @Composable
 fun PhoneTheme(content: @Composable () -> Unit) {

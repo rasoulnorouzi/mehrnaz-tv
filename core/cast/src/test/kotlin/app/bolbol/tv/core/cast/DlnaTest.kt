@@ -60,6 +60,9 @@ class DlnaTest {
     @Volatile private var transport = "NO_MEDIA_PRESENT"
 
     @Volatile private var position = 0L
+
+    /** The film ends right after the TV said it is playing. */
+    @Volatile private var endAfterNextAnswer = false
     private var uriBody = ""
     private var refuse = false
 
@@ -82,7 +85,10 @@ class DlnaTest {
                     "Pause" -> transport = "PAUSED_PLAYBACK"
                     "Stop" -> transport = "STOPPED"
                     "Seek" -> position = Dlna.parseTime(Dlna.responseValue(body, "Target"))!!
-                    "GetTransportInfo" -> out = "<CurrentTransportState>$transport</CurrentTransportState>"
+                    "GetTransportInfo" -> {
+                        out = "<CurrentTransportState>$transport</CurrentTransportState>"
+                        if (endAfterNextAnswer) { position = 0; transport = "STOPPED" }
+                    }
                     "GetPositionInfo" -> out = "<TrackDuration>0:10:00</TrackDuration><RelTime>${Dlna.formatTime(position)}</RelTime>"
                 }
                 return MockResponse(body = "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\"><s:Body><u:${action}Response xmlns:u=\"${Dlna.AV_TRANSPORT}\">$out</u:${action}Response></s:Body></s:Envelope>")
@@ -108,8 +114,7 @@ class DlnaTest {
         link.play()
         link.seekTo(595_000)
         link.await { it.phase == CastPhase.PLAYING && it.positionMs == 595_000L }
-        position = 0
-        transport = "STOPPED"
+        endAfterNextAnswer = true
         assertEquals(600_000L, link.await { it.phase == CastPhase.ENDED }.positionMs)
     }
 

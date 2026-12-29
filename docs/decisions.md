@@ -169,4 +169,6 @@ movies (of course with subtitle) into a tv"; "an app like the others, with inter
 - The film goes through the phone when the TV cannot fetch it itself (DLNA TVs often refuse https; Cast and browsers need CORS
   headers, which the app checks at play time). Rejected: burning subtitles into the picture on the phone (battery, heat, quality).
 - Plain HTTP is allowed in this app only: LAN TVs have no https and unknown addresses.
+- **2026-12-29 · The phone app is renamed mei_tv** (user); TV and box stay «مهرناز».
+- **2026-12-29 · VPN:** go around it when it allows that, otherwise explain; no more than that (user: do not spend long on it).
 - Revisit if: a real TV refuses DLNA subtitles often enough to put the browser first.

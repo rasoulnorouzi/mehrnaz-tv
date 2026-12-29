@@ -12,6 +12,7 @@ Last updated: 2026-10-25 (**v1.5.0 released**: search finds new titles by itself
 ---
 
 ## ✅ Done
+- [x] 2026-12-29 · Phone app 1.0.1: name mei_tv, casting with a VPN on, end-of-film race on DLNA TVs (M)
 - [x] 2026-10-11 · Create the project folder `bolboljan-androidtv/` (M)
 - [x] 2026-10-11 · Feasibility analysis: found the public JSON API, seekable MP4, VTT subtitles → `docs/feasibility-analysis.md` (M)
 - [x] 2026-10-11 · Research the target TV: Mi TV P1 43", MT9611, 2 GB RAM, Android 10 → `docs/device.md` (R)

@@ -43,6 +43,7 @@ internal class DlnaLink(
         var started = false
         var silent = 0
         var idle = 0
+        var wasZero = false
         while (true) {
             delay(pollMs)
             val transport: String?
@@ -60,7 +61,10 @@ internal class DlnaLink(
                 continue
             }
             val duration = Dlna.parseTime(Dlna.responseValue(info, "TrackDuration"))?.takeIf { it > 0 } ?: _state.value.durationMs
-            val position = Dlna.parseTime(Dlna.responseValue(info, "RelTime"))
+            // The film can end between the two questions: "playing", then 0:00:00. Believe a fall to zero the second time.
+            val told = Dlna.parseTime(Dlna.responseValue(info, "RelTime"))
+            val position = told.takeUnless { it == 0L && !wasZero }
+            wasZero = told == 0L
             when (transport) {
                 "PLAYING" -> {
                     started = true

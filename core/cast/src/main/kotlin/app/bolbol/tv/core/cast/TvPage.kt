@@ -7,7 +7,7 @@ package app.bolbol.tv.core.cast
 internal object TvPage {
     val HTML = """<!DOCTYPE html>
 <html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="referrer" content="no-referrer"><title>مهرناز</title><style>
+<meta name="referrer" content="no-referrer"><title>mei_tv</title><style>
 html,body{margin:0;height:100%;background:#0b0d12;color:#f2f4f8;font-family:Vazirmatn,Tahoma,Arial,sans-serif;overflow:hidden}
 video{position:absolute;top:0;left:0;width:100%;height:100%;background:#000}
 #sub{position:absolute;left:6%;right:6%;bottom:8%;text-align:center;direction:rtl;font-weight:bold;font-size:4.6vw;line-height:1.45;white-space:pre-line;unicode-bidi:plaintext;pointer-events:none}
@@ -18,7 +18,7 @@ video{position:absolute;top:0;left:0;width:100%;height:100%;background:#000}
 #bar{position:absolute;top:0;left:0;right:0;padding:3vh 4vw;font-size:2.4vw;background:rgba(0,0,0,.55);display:none}
 </style></head><body>
 <video id="v" playsinline></video><div id="sub"></div><div id="bar"></div>
-<div id="msg"><b>مهرناز</b><span id="t">در حال اتصال به گوشی…</span><br><button id="go">پخش</button></div>
+<div id="msg"><b>mei_tv</b><span id="t">در حال اتصال به گوشی…</span><br><button id="go">پخش</button></div>
 <script>
 (function(){
 var v=document.getElementById('v'),sub=document.getElementById('sub'),msg=document.getElementById('msg'),t=document.getElementById('t'),go=document.getElementById('go'),bar=document.getElementById('bar');
@@ -59,7 +59,7 @@ function poll(){
  x.onload=function(){if(x.status!==200)return bad();fails=0;try{apply(JSON.parse(x.responseText));}catch(e){}setTimeout(poll,ack?700:900);};
  x.onerror=x.ontimeout=bad;x.send();
 }
-function bad(){fails++;if(fails===4&&(v.paused||!v.src))show('ارتباط با گوشی قطع شد. «مهرناز» را روی گوشی باز کنید.');setTimeout(poll,1500);}
+function bad(){fails++;if(fails===4&&(v.paused||!v.src))show('ارتباط با گوشی قطع شد. «mei_tv» را روی گوشی باز کنید.');setTimeout(poll,1500);}
 go.onclick=function(){hide();play();};
 document.addEventListener('keydown',function(e){var k=e.keyCode;if(!v.src||msg.style.display!=='none')return;
  if(k===13||k===32||k===415||k===19||k===10252){if(v.paused&&k!==19)play();else v.pause();e.preventDefault();}

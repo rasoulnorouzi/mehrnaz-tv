@@ -4,7 +4,7 @@ Kotlin + Jetpack Compose for TV + Media3 ExoPlayer app, sideloaded on one **Xiao
 (ELA4584EU, MT9611, 2 GB RAM, **Android TV 11 / API 30**; minSdk 29)**. Persian RTL UI. **Private use only.**
 The main session (Opus) is the **project manager**. It delegates to the agents in `.claude/agents/`.
 
-**Naming:** the app is called «مهرناز» (Mehrnaz) since 2026-10-11 (it was «بلبل تی‌وی» / Bolbol TV). Installed package (`applicationId`) = `app.mehrnaz.tv`; deep link = `mehrnaz://play/{postId}/{season}/{episode}`. Kotlin packages and Gradle namespaces stay `app.bolbol.tv.*` (internal code names), so the launch component is `app.mehrnaz.tv/app.bolbol.tv.MainActivity`.
+**Naming:** the app is called «مهرناز» (Mehrnaz) since 2026-10-11 (it was «بلبل تی‌وی» / Bolbol TV). Installed package (`applicationId`) = `app.mehrnaz.tv`; deep link = `mehrnaz://play/{postId}/{season}/{episode}`. Kotlin packages and Gradle namespaces stay `app.bolbol.tv.*` (internal code names), so the launch component is `app.mehrnaz.tv/app.bolbol.tv.MainActivity`. The **phone** app alone is called **mei_tv** (since 2026-12-29).
 
 ## Router: read this first, then only what your task needs
 

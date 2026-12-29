@@ -25,6 +25,8 @@ internal class DlnaDiscovery(
     context: Context,
     private val http: Call.Factory,
     private val address: () -> String?,
+    /** Puts the search on the Wi-Fi ([LanNetwork.bind]). */
+    private val bind: (DatagramSocket) -> Unit = {},
     private val multicast: InetSocketAddress = InetSocketAddress(InetAddress.getByAddress(byteArrayOf(239.toByte(), -1, -1, -6)), 1900),
 ) {
     private val wifi = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
@@ -55,6 +57,7 @@ internal class DlnaDiscovery(
         val locations = LinkedHashSet<String>()
         try {
             DatagramSocket(InetSocketAddress(host, 0)).use { socket ->
+                bind(socket)
                 socket.soTimeout = 300
                 repeat(2) {
                     for (target in Dlna.SEARCH_TARGETS) {

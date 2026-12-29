@@ -15,8 +15,8 @@ android {
         applicationId = "app.mehrnaz.phone" // the PHONE app (docs/phone.md); installs next to the TV and box apps
         minSdk = 24
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
     }
 
     // The same permanent key as the TV app, outside the repo (see app/build.gradle.kts).

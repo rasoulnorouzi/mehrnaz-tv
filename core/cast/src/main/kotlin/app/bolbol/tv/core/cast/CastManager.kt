@@ -54,17 +54,18 @@ class CastManager(
     private val appContext = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val lanAddress = AndroidLanAddress(appContext)
+    private val lan = LanNetwork(appContext)
 
     /** Films and TVs: no app interceptors (they are for the API), no disk cache, no overall time limit. */
     private val mediaClient by lazy {
         client.newBuilder().apply { interceptors().clear(); networkInterceptors().clear() }.cache(null)
             .connectTimeout(10, TimeUnit.SECONDS).readTimeout(30, TimeUnit.SECONDS).callTimeout(0, TimeUnit.SECONDS).build()
     }
-    private val tvClient by lazy { mediaClient.newBuilder().connectTimeout(5, TimeUnit.SECONDS).readTimeout(15, TimeUnit.SECONDS).build() }
+    private val tvClient by lazy { mediaClient.newBuilder().socketFactory(lan.socketFactory).connectTimeout(5, TimeUnit.SECONDS).readTimeout(15, TimeUnit.SECONDS).build() }
 
     private val server = LanMediaServer(lanAddress)
     private val google by lazy { GoogleCast(appContext) }
-    private val dlna by lazy { DlnaDiscovery(appContext, tvClient, lanAddress) }
+    private val dlna by lazy { DlnaDiscovery(appContext, tvClient, lanAddress, lan::bind) }
     private var dlnaDevices: List<DlnaDevice> = emptyList()
 
     private val _session = MutableStateFlow<CastSession?>(null)
@@ -104,6 +105,9 @@ class CastManager(
 
     /** True when there is a Wi-Fi/LAN a TV could share with the phone. */
     fun hasLan(): Boolean = lanAddress() != null
+
+    /** The phone's traffic goes through a VPN, which usually hides the TVs on the Wi-Fi from it. */
+    fun vpnActive(): Boolean = lan.vpnActive()
 
     fun cast(target: CastTarget, request: PlaybackRequest, stream: StreamOption, startMs: Long, subtitleOffsetMs: Int, style: SubtitleStyle) {
         val previous = _session.value
@@ -156,7 +160,8 @@ class CastManager(
         val relay = server.videoUrl(media)
         val direct = when {
             local -> false
-            target.kind == CastKind.GOOGLE_CAST -> cues == null || withContext(Dispatchers.IO) { allowsCors(stream.url) }
+            // The TV has no VPN: what the phone can open through one, the TV may not.
+            target.kind == CastKind.GOOGLE_CAST -> !lan.vpnActive() && (cues == null || withContext(Dispatchers.IO) { allowsCors(stream.url) })
             target.kind == CastKind.BROWSER -> true
             else -> false
         }
@@ -177,9 +182,30 @@ class CastManager(
             server.tvPage = active
             _session.update { it?.copy(browserUrl = base) }
         }
-        active.load(linkMedia)
         mirror?.cancel()
-        mirror = scope.launch { active.state.collect(::onLinkState) }
+        val spare = active.loadOrRelay(linkMedia)
+        mirror = scope.launch { mirror(active, spare) }
+    }
+
+    /** [spare]: the same film through the phone, for when the TV gives up on the site in the middle. */
+    private suspend fun mirror(active: CastLink, spare: LinkMedia?) {
+        var next = spare
+        active.state.collect { state ->
+            val media = next
+            if (state.phase == CastPhase.FAILED && media != null) {
+                next = null
+                Log.i(TAG, "the TV gave up on the site; through the phone now")
+                val at = _session.value?.positionMs ?: media.startMs
+                _session.update { it?.copy(phase = CastPhase.CONNECTING) }
+                try {
+                    active.load(media.copy(startMs = at))
+                } catch (e: CastLinkException) {
+                    _session.update { it?.copy(phase = CastPhase.FAILED, failure = e.failure) }
+                }
+            } else {
+                onLinkState(state)
+            }
+        }
     }
 
     private suspend fun open(target: CastTarget): CastLink = when (target.kind) {
@@ -308,6 +334,22 @@ class CastManager(
     private companion object {
         const val TAG = "MehrnazCast"
     }
+}
+
+/**
+ * Loads [media]; when the TV refuses to play it from the site, once more through the phone. Returns the phone's copy while it
+ * is still unused. The browser page tries both by itself, and DLNA always uses the phone.
+ */
+internal suspend fun CastLink.loadOrRelay(media: LinkMedia): LinkMedia? {
+    val relayed = media.copy(videoUrl = media.relayUrl).takeIf { this !is BrowserLink && media.videoUrl != media.relayUrl }
+    try {
+        load(media)
+        return relayed
+    } catch (e: CastLinkException) {
+        if (relayed == null || e.failure != CastFailure.TV_REFUSED) throw e
+    }
+    load(relayed)
+    return null
 }
 
 /** [SubtitleStyle] for the TV-browser page. */

@@ -232,7 +232,8 @@ fun SettingsPage(vm: SettingsViewModel, nav: PhoneNav) {
             Card("به‌روزرسانی") {
                 val ui = updateUi(update)
                 Fa("نسخهٔ شما: ${vm.versionName.toPersianDigits()}", color = BolbolColors.TextSecondary)
-                Fa(ui.status, color = if (ui.highlight) BolbolColors.Accent else Color.Unspecified)
+                // The text is shared with the TV app and names that one.
+                Fa(ui.status.replace("مهرناز", APP_NAME), color = if (ui.highlight) BolbolColors.Accent else Color.Unspecified)
                 if (ui.size.isNotEmpty()) Fa(ui.size, color = BolbolColors.TextSecondary)
                 if (ui.notes.isNotEmpty()) Fa(ui.notes)
                 (update as? UpdateState.Downloading)?.let { d -> LinearProgressIndicator({ d.percent / 100f }, Modifier.fillMaxWidth(), drawStopIndicator = {}) }

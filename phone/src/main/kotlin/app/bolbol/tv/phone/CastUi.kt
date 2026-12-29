@@ -32,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,6 +53,7 @@ import app.bolbol.tv.core.designsystem.BolbolColors
 import app.bolbol.tv.core.designsystem.BolbolIcons
 import app.bolbol.tv.core.designsystem.toPersianDigits
 import app.bolbol.tv.core.player.subtitles.SubtitleOffset
+import kotlinx.coroutines.delay
 
 /** «پخش روی تلویزیون»: every TV on the Wi-Fi, then the ways that always exist. */
 @Composable
@@ -59,7 +61,9 @@ fun CastPicker(cast: CastManager, onClose: () -> Unit, onPick: (CastTarget) -> U
     val context = LocalContext.current
     val targets by remember(cast) { cast.targets() }.collectAsStateWithLifecycle(listOf(CastTarget.Browser))
     val found = targets.filter { it.kind != CastKind.BROWSER }
-    val lan = remember(targets) { cast.hasLan() }
+    // Looked at again and again: the user may go and change the Wi-Fi or the VPN while this is open.
+    val net by produceState(cast.hasLan() to cast.vpnActive(), cast) { while (true) { delay(2_000); value = cast.hasLan() to cast.vpnActive() } }
+    val (lan, vpn) = net
     Sheet("پخش روی تلویزیون", onClose) {
         if (!lan) {
             Fa("گوشی به وای‌فای وصل نیست. گوشی و تلویزیون باید روی یک وای‌فای باشند.", Modifier.padding(20.dp, 6.dp), color = BolbolColors.Error)
@@ -72,12 +76,38 @@ fun CastPicker(cast: CastManager, onClose: () -> Unit, onPick: (CastTarget) -> U
                 )
             }
         }
+        if (lan && vpn && found.isEmpty()) VpnHelp { openVpnSettings(context) }
         found.forEach { t -> Line(t.name, PhoneIcons.Tv, t.detail) { onPick(t) } }
         Line("مرورگر تلویزیون", PhoneIcons.Web, "برای هر تلویزیونی که مرورگر اینترنت دارد (مثل LG و سامسونگ)", enabled = lan) { onPick(CastTarget.Browser) }
         Line("نمایش بی‌سیم اندروید (Miracast)", PhoneIcons.Mirror, "تلویزیون را در صفحهٔ اندروید انتخاب کنید، بعد فیلم را در همین گوشی پخش کنید") {
             onClose()
             openWirelessDisplay(context)
         }
+    }
+}
+
+/**
+ * A VPN takes the search for TVs away from the Wi-Fi, and since Android 10 a strict one also drops what the TV sends here
+ * (so the browser page is no way out). Only its own settings can allow the local network.
+ */
+@Composable
+private fun VpnHelp(onSettings: () -> Unit) {
+    Column(
+        Modifier.padding(20.dp, 6.dp).fillMaxWidth().background(BolbolColors.SurfaceHigh, RoundedCornerShape(12.dp)).padding(14.dp),
+        Arrangement.spacedBy(6.dp),
+    ) {
+        Fa("وی‌پی‌ان روشن است و شاید نمی‌گذارد تلویزیون پیدا شود.", color = BolbolColors.Accent)
+        Fa("۱. در برنامهٔ وی‌پی‌ان، دسترسی به شبکهٔ محلی را روشن کنید (Allow LAN یا Local network access).", style = MaterialTheme.typography.bodyMedium)
+        Fa("۲. یا فیلم را دانلود کنید، وی‌پی‌ان را خاموش کنید و فیلم دانلودشده را پخش کنید.", style = MaterialTheme.typography.bodyMedium)
+        OutlinedButton(onSettings) { Text("تنظیمات وی‌پی‌ان") }
+    }
+}
+
+private fun openVpnSettings(context: Context) {
+    try {
+        context.startActivity(Intent("android.net.vpn.SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (_: ActivityNotFoundException) {
+        Toast.makeText(context, "تنظیمات وی‌پی‌ان باز نشد.", Toast.LENGTH_LONG).show()
     }
 }
 
@@ -110,7 +140,7 @@ private fun statusText(s: CastSession): String = when (s.phase) {
     CastPhase.FAILED -> when (s.failure) {
         CastFailure.NO_WIFI -> "گوشی به وای‌فای وصل نیست. گوشی و تلویزیون باید روی یک وای‌فای باشند."
         CastFailure.TV_REFUSED -> "تلویزیون نتوانست این فیلم را پخش کند. کیفیت دیگری را امتحان کنید، یا «مرورگر تلویزیون» را."
-        else -> "تلویزیون جواب نداد. روشن بودن و وای‌فای آن را بررسی کنید."
+        else -> "تلویزیون جواب نداد. روشن بودن و وای‌فای آن را بررسی کنید. اگر وی‌پی‌ان روشن است، در آن Allow LAN را روشن کنید."
     }
 }
 
@@ -152,7 +182,7 @@ fun RemotePage(app: PhoneApp, nav: PhoneNav) {
             Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally,
         ) {
             val url = s.browserUrl
-            if (s.phase == CastPhase.WAITING_FOR_TV && url != null) BrowserHelp(url) else Cover(s.request.title.posterUrl, s.request.title.shown, Modifier.size(160.dp, 240.dp))
+            if (s.phase == CastPhase.WAITING_FOR_TV && url != null) BrowserHelp(url, cast.vpnActive()) else Cover(s.request.title.posterUrl, s.request.title.shown, Modifier.size(160.dp, 240.dp))
             Fa(s.request.title.shown, style = MaterialTheme.typography.titleLarge, align = TextAlign.Center)
             s.request.subtitleLine?.let { Fa(it, color = BolbolColors.TextSecondary) }
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -191,7 +221,7 @@ fun RemotePage(app: PhoneApp, nav: PhoneNav) {
 }
 
 @Composable
-private fun BrowserHelp(url: String) {
+private fun BrowserHelp(url: String, vpn: Boolean) {
     Column(
         Modifier.fillMaxWidth().background(BolbolColors.Surface, RoundedCornerShape(14.dp)).padding(18.dp),
         Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally,
@@ -202,5 +232,6 @@ private fun BrowserHelp(url: String) {
             Text(url.removePrefix("http://"), color = BolbolColors.Accent, style = MaterialTheme.typography.headlineSmall.copy(textDirection = TextDirection.Ltr))
         }
         Fa("گوشی و تلویزیون باید روی یک وای‌فای باشند. فیلم خودش شروع می‌شود.", style = MaterialTheme.typography.bodySmall, color = BolbolColors.TextSecondary, align = TextAlign.Center)
+        if (vpn) Fa("وی‌پی‌ان روشن است. اگر صفحه در تلویزیون باز نشد، در برنامهٔ وی‌پی‌ان Allow LAN را روشن کنید.", style = MaterialTheme.typography.bodySmall, color = BolbolColors.TextSecondary, align = TextAlign.Center)
     }
 }
