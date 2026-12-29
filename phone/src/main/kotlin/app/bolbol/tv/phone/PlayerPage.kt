@@ -108,7 +108,6 @@ fun PlayerPage(app: PhoneApp, route: PlayerRoute, nav: PhoneNav, replace: (Watch
         value = Resolve.Loading
         value = app.playbackRequest(route.key, route.startMs.takeIf { it >= 0 })?.let { Resolve.Ready(it) } ?: Resolve.Failed
     }
-    FullScreen()
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         when (val s = state) {
             Resolve.Loading -> Loading()
@@ -127,9 +126,12 @@ fun PlayerPage(app: PhoneApp, route: PlayerRoute, nav: PhoneNav, replace: (Watch
     }
 }
 
-/** Landscape, no system bars, until the player leaves. */
+/**
+ * Landscape and no system bars while the player is the page on top. Used by [PhoneRoot], not by the page: when the next episode
+ * replaces the player, the old page is disposed after the new one has opened and would undo its full screen.
+ */
 @Composable
-private fun FullScreen() {
+internal fun FullScreen() {
     val activity = LocalActivity.current ?: return
     val bars = remember(activity) { WindowCompat.getInsetsController(activity.window, activity.window.decorView) }
     // Android shows the bars again when the app was left and reopened, and ignores hide() until the window has focus.

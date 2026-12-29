@@ -85,7 +85,9 @@ Newest entries go at the top of each section. Dates are absolute (YYYY-MM-DD).
 - 2026-12-28: Phone app 1.0.0 built (`:phone`, `core:cast`, docs/phone.md). Tested on an Android 10 emulator with a stand-in site, a
   fake DLNA TV, Chromium as the TV browser and an overlay display as Miracast. Lessons: a SurfaceView inside Compose needs
   `clipToBounds()`; join Persian facts with isolates (`dotted()`); compile the app (`cmd package compile -m speed`) after every install on
-  a software emulator, or it looks frozen; `uiautomator dump` never returns while a video plays.
+  a software emulator, or it looks frozen; `uiautomator dump` never returns while a video plays. Full screen belongs to
+  `PhoneRoot`, not the player page: on auto-next the old page is disposed after the new one opened and undid it. `screencap` on a loaded
+  software emulator sometimes returns an empty picture; take it twice before calling it a bug.
 - 2026-10-25: v1.5.0. Emulator lesson: the PC's adb key changed on 2026-10-21, so old AVDs show "unauthorized"; made MiTV_API30_QA
   (fresh, trusts the key). The old MiTV_API30 also holds another project's app ("Rass_player"), so don't wipe it.
 - 2026-10-14: v1.4 built (5 agents) and QA'd on the Android 11 emulator; release APK ready, not yet published. Lessons: agent worktrees start from

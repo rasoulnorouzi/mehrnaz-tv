@@ -144,6 +144,7 @@ fun PhoneRoot(app: PhoneApp) {
         )
     }
     val full = stack.lastOrNull() is PlayerRoute
+    if (full) FullScreen()
     Column(Modifier.fillMaxSize().background(BolbolColors.Background)) {
         Box(Modifier.weight(1f)) {
             NavDisplay(
