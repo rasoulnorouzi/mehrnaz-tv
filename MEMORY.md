@@ -82,6 +82,7 @@ Newest entries go at the top of each section. Dates are absolute (YYYY-MM-DD).
   an agent team. No corrections so far.
 
 ## Progress log
+- 2026-12-29: Phone app 1.0.0 published (user: "Give it for download"): github.com/rasoulnorouzi/mehrnaz-tv/releases/tag/phone. TV `latest` still 1.6.0.
 - 2026-12-28: Phone app 1.0.0 built (`:phone`, `core:cast`, docs/phone.md). Tested on an Android 10 emulator with a stand-in site, a
   fake DLNA TV, Chromium as the TV browser and an overlay display as Miracast. Lessons: a SurfaceView inside Compose needs
   `clipToBounds()`; join Persian facts with isolates (`dotted()`); compile the app (`cmd package compile -m speed`) after every install on
