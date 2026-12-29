@@ -56,6 +56,7 @@ import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
@@ -131,8 +132,9 @@ fun PlayerPage(app: PhoneApp, route: PlayerRoute, nav: PhoneNav, replace: (Watch
 private fun FullScreen() {
     val activity = LocalActivity.current ?: return
     val bars = remember(activity) { WindowCompat.getInsetsController(activity.window, activity.window.decorView) }
-    // Android shows the bars again when the app was left and reopened.
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { bars.hide(WindowInsetsCompat.Type.systemBars()) }
+    // Android shows the bars again when the app was left and reopened, and ignores hide() until the window has focus.
+    val focused = LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(focused) { if (focused) bars.hide(WindowInsetsCompat.Type.systemBars()) }
     DisposableEffect(activity) {
         bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         bars.hide(WindowInsetsCompat.Type.systemBars())
