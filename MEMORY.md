@@ -82,7 +82,7 @@ Newest entries go at the top of each section. Dates are absolute (YYYY-MM-DD).
   an agent team. No corrections so far.
 
 ## Progress log
-- 2026-12-29: Phone app 1.0.1: renamed **mei_tv** (user), VPN-aware casting. Lesson: a strict VPN also filters incoming packets
+- 2026-12-29: Phone app 1.0.1 published (release `phone`; TV and box unchanged): renamed **mei_tv** (user), VPN-aware casting. Lesson: a strict VPN also filters incoming packets
   (`IIF_MATCH` in `dumpsys netd trafficcontroller`), and on the emulator that filter outlives the VPN: reboot between VPN tests.
 - 2026-12-29: Phone app 1.0.0 published (user: "Give it for download"): github.com/rasoulnorouzi/mehrnaz-tv/releases/tag/phone. TV `latest` still 1.6.0.
 - 2026-12-28: Phone app 1.0.0 built (`:phone`, `core:cast`, docs/phone.md). Tested on an Android 10 emulator with a stand-in site, a
